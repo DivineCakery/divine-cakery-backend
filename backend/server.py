@@ -1579,7 +1579,7 @@ async def create_payment_order(
                 "transaction_id": transaction_id,
                 "transaction_type": payment_data.transaction_type
             },
-            "callback_url": f"{os.environ.get('BACKEND_URL', 'http://localhost:8001')}/api/payments/callback",
+            "callback_url": f"{os.environ.get('BACKEND_URL')}/api/payments/callback",
             "callback_method": "get"
         }
         
