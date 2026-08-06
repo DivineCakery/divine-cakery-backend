@@ -1118,7 +1118,7 @@ async def migrate_compress_images_endpoint(
     start_time = time.time()
     
     # Get all products with images
-    products = await db.products.find({"image_base64": {"$exists": True, "$ne": ""}}).to_list(None)
+    products = await db.products.find({"image_base64": {"$exists": True, "$ne": ""}}).to_list(10000)
     
     compressed_count = 0
     skipped_count = 0
@@ -1192,7 +1192,7 @@ async def fix_image_prefixes_endpoint(
             "$ne": "",
             "$not": {"$regex": "^data:"}
         }
-    }).to_list(None)
+    }).to_list(10000)
     
     logger.info(f"Found {len(products)} products with images missing data URI prefix")
     
