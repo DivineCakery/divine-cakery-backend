@@ -214,19 +214,23 @@ export default function AdminPlaceOrder() {
         >
           {selectedCustomer ? (
             <View style={styles.selectedCustomerRow}>
-              <Ionicons name="person" size={18} color="#8B4513" />
-              <Text style={styles.selectedCustomerText}>
-                {selectedCustomer.business_name || selectedCustomer.username}
-              </Text>
-              {customerPendingBalance !== null && customerPendingBalance > 0 && (
-                <View style={styles.pendingBadge}>
-                  <Text style={styles.pendingBadgeText}>Pending: Rs.{customerPendingBalance}</Text>
-                </View>
-              )}
-              <TouchableOpacity onPress={() => openPaymentModal(selectedCustomer)} style={styles.paymentBadge} testID="record-payment-btn">
-                <Ionicons name="card-outline" size={14} color="#fff" />
-                <Text style={styles.paymentBadgeText}>Record Payment</Text>
-              </TouchableOpacity>
+              <View style={styles.selectedCustomerNameRow}>
+                <Ionicons name="person" size={18} color="#8B4513" />
+                <Text style={styles.selectedCustomerText} numberOfLines={1}>
+                  {selectedCustomer.business_name || selectedCustomer.username}
+                </Text>
+              </View>
+              <View style={styles.selectedCustomerBadges}>
+                {customerPendingBalance !== null && customerPendingBalance > 0 && (
+                  <View style={styles.pendingBadge}>
+                    <Text style={styles.pendingBadgeText}>Pending: Rs.{customerPendingBalance}</Text>
+                  </View>
+                )}
+                <TouchableOpacity onPress={() => openPaymentModal(selectedCustomer)} style={styles.paymentBadge} testID="record-payment-btn">
+                  <Ionicons name="card-outline" size={14} color="#fff" />
+                  <Text style={styles.paymentBadgeText}>Pay</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           ) : (
             <Text style={styles.placeholderText}>Tap to select a customer...</Text>
@@ -473,8 +477,10 @@ const styles = StyleSheet.create({
   content: { flex: 1, padding: 16 },
   sectionLabel: { fontSize: 14, fontWeight: '700', color: '#555', marginBottom: 8 },
   customerSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 10, padding: 10, borderWidth: 1.5, borderColor: '#ddd' },
-  selectedCustomerRow: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 8 },
-  selectedCustomerText: { fontSize: 15, fontWeight: '600', color: '#333', flex: 1 },
+  selectedCustomerRow: { flex: 1 },
+  selectedCustomerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  selectedCustomerText: { fontSize: 14, fontWeight: '600', color: '#333', flexShrink: 1 },
+  selectedCustomerBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   placeholderText: { color: '#999', fontSize: 14 },
   paymentBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#2E7D32', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, gap: 4 },
   paymentBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
