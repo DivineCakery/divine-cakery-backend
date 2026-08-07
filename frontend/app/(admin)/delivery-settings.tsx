@@ -130,7 +130,7 @@ export default function DeliverySettingsScreen() {
       await apiService.updateAppVersionSettings({
         latest_version: latestVersion,
         latest_version_code: versionCode,
-        release_date: releaseDate || new Date().toISOString().split('T')[0],
+        release_date: releaseDate || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })(),
         update_message: updateMessage,
         force_update_enabled: forceUpdateEnabled,
         minimum_supported_version: forceUpdateEnabled ? minVersion : '',

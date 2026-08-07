@@ -60,14 +60,21 @@ export default function ManageDiscountsScreen() {
     }
   };
 
+  const getLocalDateStr = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dd}`;
+  };
+
   const openAddModal = () => {
     setEditingDiscount(null);
     setFormData({
       customer_id: '',
       discount_type: 'percentage',
       discount_value: '',
-      start_date: new Date().toISOString().split('T')[0],
-      end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      start_date: getLocalDateStr(new Date()),
+      end_date: getLocalDateStr(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
     });
     setModalVisible(true);
   };
@@ -78,8 +85,8 @@ export default function ManageDiscountsScreen() {
       customer_id: discount.customer_id,
       discount_type: discount.discount_type,
       discount_value: discount.discount_value.toString(),
-      start_date: new Date(discount.start_date).toISOString().split('T')[0],
-      end_date: new Date(discount.end_date).toISOString().split('T')[0],
+      start_date: getLocalDateStr(new Date(discount.start_date)),
+      end_date: getLocalDateStr(new Date(discount.end_date)),
     });
     setModalVisible(true);
   };
@@ -110,8 +117,8 @@ export default function ManageDiscountsScreen() {
         customer_id: formData.customer_id,
         discount_type: formData.discount_type,
         discount_value: value,
-        start_date: new Date(formData.start_date).toISOString(),
-        end_date: new Date(formData.end_date).toISOString(),
+        start_date: new Date(formData.start_date + 'T00:00:00+05:30').toISOString(),
+        end_date: new Date(formData.end_date + 'T23:59:59+05:30').toISOString(),
       };
 
       console.log('Sending discount data:', discountData);

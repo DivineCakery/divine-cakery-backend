@@ -24,6 +24,10 @@ export default function StandingOrdersScreen() {
   const router = useRouter();
   const { logout } = useAuthStore();
 
+  const toLocalDateStr = (d: Date) => {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
   const [standingOrders, setStandingOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
@@ -1043,8 +1047,8 @@ export default function StandingOrdersScreen() {
               <View style={styles.webDatePickerContent}>
                 <input
                   type="date"
-                  value={endDate.toISOString().split('T')[0]}
-                  min={new Date().toISOString().split('T')[0]}
+                  value={toLocalDateStr(endDate)}
+                  min={toLocalDateStr(new Date())}
                   onChange={(e) => {
                     const selectedDate = new Date(e.target.value);
                     if (!isNaN(selectedDate.getTime())) {
@@ -1129,8 +1133,8 @@ export default function StandingOrdersScreen() {
               <View style={styles.webDatePickerContent}>
                 <input
                   type="date"
-                  value={startDate.toISOString().split('T')[0]}
-                  min={new Date().toISOString().split('T')[0]}
+                  value={toLocalDateStr(startDate)}
+                  min={toLocalDateStr(new Date())}
                   onChange={(e) => {
                     const selectedDate = new Date(e.target.value);
                     if (!isNaN(selectedDate.getTime())) {
@@ -1501,8 +1505,8 @@ export default function StandingOrdersScreen() {
               <View style={styles.webDatePickerContent}>
                 <input
                   type="date"
-                  value={editEndDate.toISOString().split('T')[0]}
-                  min={new Date().toISOString().split('T')[0]}
+                  value={toLocalDateStr(editEndDate)}
+                  min={toLocalDateStr(new Date())}
                   onChange={(e) => {
                     const selectedDate = new Date(e.target.value);
                     if (!isNaN(selectedDate.getTime())) {

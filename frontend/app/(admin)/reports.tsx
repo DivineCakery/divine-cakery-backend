@@ -292,7 +292,10 @@ export default function ReportsScreen() {
 
   const loadPreparedQuantities = async () => {
     try {
-      const dateStr = selectedDate.toISOString().split('T')[0];
+      const y = selectedDate.getFullYear();
+      const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const d = String(selectedDate.getDate()).padStart(2, '0');
+      const dateStr = `${y}-${m}-${d}`;
       const key = `preparedQty_${dateStr}_${selectedDepartment}`;
       const saved = await AsyncStorage.getItem(key);
       if (saved) {
@@ -305,7 +308,10 @@ export default function ReportsScreen() {
 
   const savePreparedQuantities = async () => {
     try {
-      const dateStr = selectedDate.toISOString().split('T')[0];
+      const y = selectedDate.getFullYear();
+      const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const d = String(selectedDate.getDate()).padStart(2, '0');
+      const dateStr = `${y}-${m}-${d}`;
       const key = `preparedQty_${dateStr}_${selectedDepartment}`;
       await AsyncStorage.setItem(key, JSON.stringify(preparedQuantities));
     } catch (error) {
