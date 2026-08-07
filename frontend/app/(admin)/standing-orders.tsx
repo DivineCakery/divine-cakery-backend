@@ -1785,6 +1785,7 @@ const styles = StyleSheet.create({
   },
   productPicker: {
     height: 50,
+    color: '#333',
   },
   pickerContainer: {
     marginBottom: 8,

@@ -2587,31 +2587,27 @@ async def get_transaction_status(
 async def get_all_users(current_user: User = Depends(get_current_admin)):
     users = await db.users.find().to_list(1000)
     
-    # Enrich users with wallet balance
+    # Bulk fetch all wallets in one query instead of N+1
+    user_ids = [u.get("id") for u in users if u.get("id")]
+    wallets = await db.wallets.find({"user_id": {"$in": user_ids}}).to_list(1000)
+    wallet_map = {w["user_id"]: w.get("balance", 0.0) for w in wallets}
+    
     enriched_users = []
     for user in users:
         try:
-            # Ensure required fields exist with defaults
             if "id" not in user:
-                logger.error(f"User missing 'id' field: {user.get('username', 'unknown')}")
                 continue
             
             if "created_at" not in user:
                 user["created_at"] = datetime.utcnow()
-            
             if "is_active" not in user:
                 user["is_active"] = True
-                
             if "is_approved" not in user:
                 user["is_approved"] = True
-                
             if "favorite_products" not in user:
                 user["favorite_products"] = []
             
-            # Fetch wallet balance for each user
-            wallet = await db.wallets.find_one({"user_id": user["id"]})
-            user["wallet_balance"] = wallet.get("balance", 0.0) if wallet else 0.0
-            
+            user["wallet_balance"] = wallet_map.get(user["id"], 0.0)
             enriched_users.append(User(**user))
         except Exception as e:
             logger.error(f"Failed to process user {user.get('username', 'unknown')}: {str(e)}")
@@ -4087,6 +4083,10 @@ async def get_daily_items_report(
     dough_types = await db.categories.find({"category_type": "dough_type"}).to_list(100)
     dough_type_name_map = {dt_item["id"]: dt_item["name"] for dt_item in dough_types}
     
+    # Pre-fetch all products' dough_type_id in one query
+    all_products = await db.products.find({}, {"id": 1, "dough_type_id": 1}).to_list(10000)
+    all_product_dough_map = {p["id"]: p.get("dough_type_id") for p in all_products}
+    
     # Aggregate items
     item_summary = {}
     total_orders = len(orders)
@@ -4110,9 +4110,7 @@ async def get_daily_items_report(
                 item_summary[product_id]["revenue"] += subtotal
                 item_summary[product_id]["order_count"] += 1
             else:
-                # Get dough type for this product
-                product_data = await db.products.find_one({"id": product_id}, {"dough_type_id": 1})
-                product_dough_type_id = product_data.get("dough_type_id") if product_data else None
+                product_dough_type_id = all_product_dough_map.get(product_id)
                 
                 item_summary[product_id] = {
                     "product_id": product_id,

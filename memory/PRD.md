@@ -81,6 +81,15 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
   - Route summary auto-refreshes after shift
   - Orange badge in header shows shortage count, can reopen popup
 
+### Session 8 (Aug 7, 2026) - Mobile App Fixes
+- **Tab Renames (DONE)**: 'Daily Items' → 'Item Rev', 'Prep List' → 'List'
+- **Route Summary IST Date Fix (DONE)**: Default date now uses local IST date, not UTC
+- **Place Order UI (DONE)**: Product names show 3 lines, smaller padding for better fit; customer selector reduced
+- **Shortage Popup (DONE)**: Item names column widened (flex:3) with 2-line wrapping
+- **Picker Visibility Fix (DONE)**: Added explicit color:#333 to Picker components in standing-orders and customer-form
+- **Performance: Users endpoint (DONE)**: Fixed N+1 wallet query → bulk fetch in one query (~1.3s from 5s+)
+- **Performance: Daily Items report (DONE)**: Fixed N+1 product dough_type query → pre-fetch all products
+
 ## Pending Issues
 - **P1**: Multigrain & PVR Sandwich department assignments in Prep Report
 - **P2**: Android EAS build verification

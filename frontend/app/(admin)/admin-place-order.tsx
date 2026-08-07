@@ -287,7 +287,7 @@ export default function AdminPlaceOrder() {
                 style={[styles.productCard, inCart && styles.productCardActive]}
                 onPress={() => addToCart(p)}
               >
-                <Text style={styles.productName} numberOfLines={2}>{p.name}</Text>
+                <Text style={styles.productName} numberOfLines={3}>{p.name}</Text>
                 <Text style={styles.productPrice}>Rs.{p.price}</Text>
                 {inCart && (
                   <View style={styles.qtyBadge}>
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: 'bold', color: '#333' },
   content: { flex: 1, padding: 16 },
   sectionLabel: { fontSize: 14, fontWeight: '700', color: '#555', marginBottom: 8 },
-  customerSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 10, padding: 14, borderWidth: 1.5, borderColor: '#ddd' },
+  customerSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 10, padding: 10, borderWidth: 1.5, borderColor: '#ddd' },
   selectedCustomerRow: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 8 },
   selectedCustomerText: { fontSize: 15, fontWeight: '600', color: '#333', flex: 1 },
   placeholderText: { color: '#999', fontSize: 14 },
@@ -482,9 +482,9 @@ const styles = StyleSheet.create({
   pendingBadgeText: { color: '#E65100', fontSize: 11, fontWeight: '700' },
   searchInput: { backgroundColor: '#fff', borderRadius: 8, padding: 12, borderWidth: 1, borderColor: '#ddd', fontSize: 14, marginBottom: 10 },
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  productCard: { width: '31%' as any, backgroundColor: '#fff', borderRadius: 8, padding: 10, borderWidth: 1, borderColor: '#e0d6cc', minHeight: 70, justifyContent: 'space-between' },
+  productCard: { width: '31%' as any, backgroundColor: '#fff', borderRadius: 8, padding: 8, borderWidth: 1, borderColor: '#e0d6cc', minHeight: 60, justifyContent: 'space-between' },
   productCardActive: { borderColor: '#8B4513', borderWidth: 2, backgroundColor: '#faf5ef' },
-  productName: { fontSize: 11, fontWeight: '600', color: '#333' },
+  productName: { fontSize: 10, fontWeight: '600', color: '#333' },
   productPrice: { fontSize: 12, fontWeight: 'bold', color: '#8B4513', marginTop: 4 },
   qtyBadge: { position: 'absolute', top: -6, right: -6, backgroundColor: '#8B4513', borderRadius: 10, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   qtyBadgeText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },

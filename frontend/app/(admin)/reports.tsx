@@ -604,7 +604,7 @@ export default function ReportsScreen() {
           >
             <Ionicons name="calendar" size={20} color={activeTab === 'daily' ? '#fff' : '#8B4513'} />
             <Text style={[styles.tabText, activeTab === 'daily' && styles.activeTabText]}>
-              Daily Items
+              Item Rev
             </Text>
           </TouchableOpacity>
         )}
@@ -617,7 +617,7 @@ export default function ReportsScreen() {
         >
           <Ionicons name="list" size={20} color={activeTab === 'preparation' ? '#fff' : '#8B4513'} />
           <Text style={[styles.tabText, activeTab === 'preparation' && styles.activeTabText]}>
-            Prep List
+            List
           </Text>
         </TouchableOpacity>
         <TouchableOpacity

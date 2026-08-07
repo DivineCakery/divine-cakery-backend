@@ -44,7 +44,13 @@ interface ShiftableCustomer {
 export default function RouteSummaries() {
   const router = useRouter();
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  });
   const [drivers, setDrivers] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<any>(null);
@@ -127,9 +133,12 @@ export default function RouteSummaries() {
   };
 
   const changeDate = (days: number) => {
-    const d = new Date(selectedDate);
+    const d = new Date(selectedDate + 'T12:00:00');
     d.setDate(d.getDate() + days);
-    const newDate = d.toISOString().split('T')[0];
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const newDate = `${y}-${m}-${dd}`;
     setSelectedDate(newDate);
     setShortageChecked(false);
     if (selectedRoute) {
@@ -436,7 +445,7 @@ export default function RouteSummaries() {
                 <View style={ms.shortageTable}>
                   {/* Table header */}
                   <View style={ms.stRow}>
-                    <Text style={[ms.stCell, ms.stHeader, { flex: 2 }]}>Item</Text>
+                    <Text style={[ms.stCell, ms.stHeader, { flex: 3 }]}>Item</Text>
                     <Text style={[ms.stCell, ms.stHeader]}>Stock</Text>
                     <Text style={[ms.stCell, ms.stHeader]}>LFT</Text>
                     <Text style={[ms.stCell, ms.stHeader]}>SR1</Text>
@@ -446,7 +455,7 @@ export default function RouteSummaries() {
                   </View>
                   {shortages.map((s, i) => (
                     <View key={i} style={[ms.stRow, i % 2 === 0 && ms.stRowAlt]}>
-                      <Text style={[ms.stCell, { flex: 2, fontWeight: '600' }]} numberOfLines={1}>{s.item}</Text>
+                      <Text style={[ms.stCell, { flex: 3, fontWeight: '600', fontSize: 11 }]} numberOfLines={2}>{s.item}</Text>
                       <Text style={[ms.stCell, { color: '#2e7d32' }]}>{s.stock}</Text>
                       <Text style={ms.stCell}>{s.demand_lft || '-'}</Text>
                       <Text style={ms.stCell}>{s.demand_sr1 || '-'}</Text>

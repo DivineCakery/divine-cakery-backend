@@ -278,7 +278,7 @@ export default function CustomerFormScreen() {
               selectedValue={formData.route_code}
               onValueChange={(value: string) => setFormData({ ...formData, route_code: value })}
               enabled={!loading}
-              style={{ height: 50 }}
+              style={{ height: 50, color: '#333' }}
             >
               <Picker.Item label="-- Select Route Code --" value="" />
               {routeCodes.map((rc: any) => (
@@ -726,5 +726,6 @@ const styles = StyleSheet.create({
   picker: {
     height: 50,
     width: '100%',
+    color: '#333',
   },
 });
