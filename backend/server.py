@@ -4118,7 +4118,7 @@ async def check_product_restriction(
             return {
                 "allowed": False,
                 "reason": "max_capacity",
-                "message": f"We have reached our maximum production capacity for this item today. Please try again tomorrow.",
+                "message": f"Sorry, all {int(max_qty)} pieces of this item have been ordered for today's delivery. Please try again tomorrow.",
                 "max_quantity": max_qty,
                 "total_ordered": total_ordered,
                 "remaining": 0
@@ -4127,7 +4127,7 @@ async def check_product_restriction(
             return {
                 "allowed": False,
                 "reason": "partial_capacity",
-                "message": f"We can only produce {int(remaining)} more of this item today. Please reduce your quantity to {int(remaining)} or less to complete your order.",
+                "message": f"Only {int(remaining)} piece(s) remaining for today's delivery. Please reduce your quantity to {int(remaining)} or less.",
                 "max_quantity": max_qty,
                 "total_ordered": total_ordered,
                 "remaining": remaining
