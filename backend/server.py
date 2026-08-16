@@ -3978,6 +3978,164 @@ async def shift_customer_route(
     }
 
 
+# ==================== PRODUCT RESTRICTIONS ====================
+
+@api_router.get("/admin/product-restrictions")
+async def get_product_restrictions(current_user: User = Depends(get_current_admin)):
+    """Get all product restrictions"""
+    restrictions = await db.product_restrictions.find().to_list(1000)
+    for r in restrictions:
+        r["_id"] = str(r["_id"])
+    return restrictions
+
+
+@api_router.post("/admin/product-restrictions")
+async def create_product_restriction(data: dict, current_user: User = Depends(get_current_admin)):
+    """Create a product restriction"""
+    import uuid
+    product_id = data.get("product_id")
+    if not product_id:
+        raise HTTPException(status_code=400, detail="product_id is required")
+
+    product = await db.products.find_one({"id": product_id}, {"_id": 0, "name": 1})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    existing = await db.product_restrictions.find_one({"product_id": product_id})
+    if existing:
+        raise HTTPException(status_code=400, detail="Restriction already exists for this product. Edit the existing one.")
+
+    restriction = {
+        "id": str(uuid.uuid4()),
+        "product_id": product_id,
+        "product_name": product["name"],
+        "unavailable_days": data.get("unavailable_days", []),
+        "max_daily_quantity": data.get("max_daily_quantity", 0),
+        "created_at": datetime.utcnow(),
+    }
+    await db.product_restrictions.insert_one(restriction)
+    restriction.pop("_id", None)
+    return restriction
+
+
+@api_router.put("/admin/product-restrictions/{restriction_id}")
+async def update_product_restriction(restriction_id: str, data: dict, current_user: User = Depends(get_current_admin)):
+    """Update a product restriction"""
+    update = {}
+    if "unavailable_days" in data:
+        update["unavailable_days"] = data["unavailable_days"]
+    if "max_daily_quantity" in data:
+        update["max_daily_quantity"] = data["max_daily_quantity"]
+
+    if not update:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    result = await db.product_restrictions.update_one({"id": restriction_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Restriction not found")
+    return {"message": "Restriction updated"}
+
+
+@api_router.delete("/admin/product-restrictions/{restriction_id}")
+async def delete_product_restriction(restriction_id: str, current_user: User = Depends(get_current_admin)):
+    """Delete a product restriction"""
+    result = await db.product_restrictions.delete_one({"id": restriction_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Restriction not found")
+    return {"message": "Restriction deleted"}
+
+
+@api_router.get("/product-restrictions/check")
+async def check_product_restriction(
+    product_id: str,
+    quantity: float = 1,
+    delivery_date: str = None,
+    current_user: User = Depends(get_current_user)
+):
+    """Check if a product can be ordered. Returns restriction info if any.
+    delivery_date: YYYY-MM-DD in IST
+    """
+    import pytz
+    from datetime import datetime as dt, timedelta
+
+    ist = pytz.timezone('Asia/Kolkata')
+
+    # Determine delivery date
+    if delivery_date:
+        try:
+            del_date = dt.strptime(delivery_date, "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid date format")
+    else:
+        # Default: if before 4 AM IST → today, else tomorrow
+        now_ist = dt.now(ist)
+        if now_ist.hour < 4:
+            del_date = now_ist.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
+        else:
+            del_date = (now_ist + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
+
+    restriction = await db.product_restrictions.find_one({"product_id": product_id}, {"_id": 0})
+    if not restriction:
+        return {"allowed": True}
+
+    # Check day restriction
+    delivery_day_of_week = del_date.weekday()  # 0=Mon, 6=Sun
+    # Convert to JS convention: 0=Sun, 1=Mon...6=Sat
+    js_day = (delivery_day_of_week + 1) % 7
+    unavailable_days = restriction.get("unavailable_days", [])
+    if js_day in unavailable_days:
+        day_names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        return {
+            "allowed": False,
+            "reason": "day_unavailable",
+            "message": "This item is not in our production schedule today. Apologies, please order another day.",
+            "delivery_day": day_names[js_day]
+        }
+
+    # Check max daily quantity
+    max_qty = restriction.get("max_daily_quantity", 0)
+    if max_qty > 0:
+        # Sum all customer orders for this product on delivery date
+        ist_start = ist.localize(del_date.replace(hour=0, minute=0, second=0, microsecond=0))
+        ist_end = ist_start + timedelta(days=1)
+        date_start = ist_start.astimezone(pytz.UTC).replace(tzinfo=None)
+        date_end = ist_end.astimezone(pytz.UTC).replace(tzinfo=None)
+
+        pipeline = [
+            {"$match": {
+                "delivery_date": {"$gte": date_start, "$lt": date_end},
+                "order_status": {"$nin": ["cancelled", "Cancelled"]},
+            }},
+            {"$unwind": "$items"},
+            {"$match": {"items.product_id": product_id}},
+            {"$group": {"_id": None, "total": {"$sum": "$items.quantity"}}}
+        ]
+        result = await db.orders.aggregate(pipeline).to_list(1)
+        total_ordered = result[0]["total"] if result else 0
+        remaining = max_qty - total_ordered
+
+        if remaining <= 0:
+            return {
+                "allowed": False,
+                "reason": "max_capacity",
+                "message": f"We have reached our maximum production capacity for this item. Please try again tomorrow.",
+                "max_quantity": max_qty,
+                "total_ordered": total_ordered,
+                "remaining": 0
+            }
+        elif quantity > remaining:
+            return {
+                "allowed": False,
+                "reason": "partial_capacity",
+                "message": f"We have reached our maximum production capacity for this item. Please make an order less than {int(remaining)} to complete your order.",
+                "max_quantity": max_qty,
+                "total_ordered": total_ordered,
+                "remaining": remaining
+            }
+
+    return {"allowed": True}
+
+
 # ==================== WHATSAPP NUMBERS MANAGEMENT ====================
 
 @api_router.get("/admin/whatsapp-numbers")

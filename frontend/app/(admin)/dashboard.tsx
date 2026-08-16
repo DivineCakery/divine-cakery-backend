@@ -297,6 +297,18 @@ export default function DashboardScreen() {
                 </View>
                 <Ionicons name="chevron-forward" size={24} color="#999" />
               </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.settingsButton, { marginTop: 10 }]}
+                onPress={() => router.push('/(admin)/order-restrictions' as any)}
+              >
+                <Ionicons name="ban-outline" size={24} color="#8B4513" />
+                <View style={styles.settingsButtonText}>
+                  <Text style={styles.settingsButtonTitle}>Order Restrictions</Text>
+                  <Text style={styles.settingsButtonSubtitle}>Set product availability & daily limits</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={24} color="#999" />
+              </TouchableOpacity>
             </>
           )}
 

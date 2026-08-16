@@ -675,6 +675,34 @@ class ApiService {
     });
     return response.data;
   }
+
+  // Product Restrictions
+  async getProductRestrictions() {
+    const response = await this.api.get('/admin/product-restrictions');
+    return response.data;
+  }
+
+  async createProductRestriction(data: { product_id: string; unavailable_days: number[]; max_daily_quantity: number }) {
+    const response = await this.api.post('/admin/product-restrictions', data);
+    return response.data;
+  }
+
+  async updateProductRestriction(restrictionId: string, data: { unavailable_days?: number[]; max_daily_quantity?: number }) {
+    const response = await this.api.put(`/admin/product-restrictions/${restrictionId}`, data);
+    return response.data;
+  }
+
+  async deleteProductRestriction(restrictionId: string) {
+    const response = await this.api.delete(`/admin/product-restrictions/${restrictionId}`);
+    return response.data;
+  }
+
+  async checkProductRestriction(productId: string, quantity: number, deliveryDate?: string) {
+    const params: any = { product_id: productId, quantity };
+    if (deliveryDate) params.delivery_date = deliveryDate;
+    const response = await this.api.get('/product-restrictions/check', { params });
+    return response.data;
+  }
 }
 
 export default new ApiService();

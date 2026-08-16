@@ -168,9 +168,26 @@ export default function FavoritesScreen() {
     }
   };
 
-  const handleAddToCart = (product: any) => {
+  const getDeliveryDateStr = () => {
+    const now = new Date();
+    const h = now.getHours();
+    const del = new Date(now);
+    if (h >= 4) del.setDate(del.getDate() + 1);
+    return `${del.getFullYear()}-${String(del.getMonth() + 1).padStart(2, '0')}-${String(del.getDate()).padStart(2, '0')}`;
+  };
+
+  const handleAddToCart = async (product: any) => {
     const quantity = getQuantity(product.id);
-    // Call addItem with TWO parameters: product object and quantity number
+    try {
+      const deliveryDate = getDeliveryDateStr();
+      const check = await apiService.checkProductRestriction(product.id, quantity, deliveryDate);
+      if (!check.allowed) {
+        showAlert('Order Restriction', check.message);
+        return;
+      }
+    } catch (e) {
+      // Allow order if check fails
+    }
     addItem(product, quantity);
     showAlert('Success', `${quantity} ${product.unit}(s) of ${product.name} added to cart`);
     setQuantities(prev => {

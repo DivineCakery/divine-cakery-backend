@@ -90,6 +90,16 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
 - **Performance: Users endpoint (DONE)**: Fixed N+1 wallet query → bulk fetch in one query (~1.3s from 5s+)
 - **Performance: Daily Items report (DONE)**: Fixed N+1 product dough_type query → pre-fetch all products
 
+### Session 9 (Aug 16, 2026) - Order Restrictions Feature
+- **Order Restrictions (DONE)**
+  - Admin page at /order-restrictions: CRUD for product restrictions
+  - Day restrictions: select which days a product is unavailable (delivery day based)
+  - Max daily quantity: cap total orders across all customers per delivery day
+  - Customer popup messages: day unavailable message + quantity exceeded message with remaining count
+  - Restriction checks on: product-detail, favorites, products pages
+  - Admin/manager orders are exempt from restrictions
+  - Dashboard button added for 'Order Restrictions'
+
 ## Pending Issues
 - **P1**: Multigrain & PVR Sandwich department assignments in Prep Report
 - **P2**: Android EAS build verification

@@ -64,8 +64,36 @@ export default function ProductDetailScreen() {
     }
   };
 
-  const handleAddToCart = () => {
-    if (product) {
+  const getDeliveryDateStr = () => {
+    const now = new Date();
+    const h = now.getHours();
+    const del = new Date(now);
+    if (h >= 4) del.setDate(del.getDate() + 1);
+    return `${del.getFullYear()}-${String(del.getMonth() + 1).padStart(2, '0')}-${String(del.getDate()).padStart(2, '0')}`;
+  };
+
+  const handleAddToCart = async () => {
+    if (!product) return;
+    try {
+      const deliveryDate = getDeliveryDateStr();
+      const check = await apiService.checkProductRestriction(product.id, quantity, deliveryDate);
+      if (!check.allowed) {
+        showAlert('Order Restriction', check.message);
+        return;
+      }
+      addItem({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        quantity: quantity,
+        unit: product.unit,
+      });
+      showAlert('Success', `${quantity} ${product.unit}(s) of ${product.name} added to cart`, [
+        { text: 'Continue Shopping', onPress: () => router.back() },
+        { text: 'View Cart', onPress: () => router.push('/(customer)/cart') },
+      ]);
+    } catch (e) {
+      // If check fails, allow the order (don't block on API error)
       addItem({
         id: product.id,
         name: product.name,
