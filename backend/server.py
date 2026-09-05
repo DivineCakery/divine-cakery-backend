@@ -2729,6 +2729,9 @@ async def update_user_by_admin(
     if user_data.route_code is not None:
         update_data["route_code"] = user_data.route_code
     
+    if user_data.delivery_cycle is not None:
+        update_data["delivery_cycle"] = user_data.delivery_cycle
+    
     # Only superadmin can change roles
     if user_data.role is not None:
         if user_data.role == UserRole.ADMIN:

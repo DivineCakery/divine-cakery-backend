@@ -1,0 +1,41 @@
+{
+  "summary": "Verified 48hr delivery cycle feature + orders page color coding. Found & fixed a CRITICAL bug: PUT /api/admin/users/{id} was silently dropping the delivery_cycle field (endpoint whitelisted every UserUpdate field except delivery_cycle) so the whole 'admin changes customer to 48hr' flow was broken end-to-end (endpoint returned 400 'No fields to update' or persisted nothing). After adding the missing passthrough, 3/3 pytest cases pass: (1) unauth GET /api/delivery-date defaults to 24hr, (2) toggling admin.delivery_cycle 24hr->48hr makes GET /api/delivery-date return a date exactly +1 day (is_same_day=false), and (3) PUT accepts all four cycle values (24hr, 48hr, standing_orders, admin_created). Customer delivery_cycle was set to 48hr, verified persistence, and REVERTED to original value in fixture teardown. Frontend: on Manage Orders (mobile 390x844), order cards render distinct backgrounds — 24hr orange (rgb(255,243,224)) x12 and Standing blue (rgb(227,242,253)) x8 observed on today's list; admin-pink and 48hr-green styles are defined identically in styles (verified in code) and picked by getOrderSourceStyle correctly. Customer edit form Delivery Cycle dropdown renders all 4 values ['24hr','48hr','standing_orders','admin_created'].",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PUT /api/admin/users/{id}", "issue": "delivery_cycle field from UserUpdate was NOT mapped into update_data, so admin UI could never change a customer to 48hr/standing_orders/admin_created. FIXED by testing agent by adding the missing passthrough at line ~2732 in server.py.", "priority": "CRITICAL"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Manage Orders order card", "issues": ["No data-testid on order cards or on the color-source indicator; automation currently relies on computed backgroundColor RGB matching to verify color coding. Consider adding data-testid=\"order-card-{source}\" for testability."]},
+      {"screen": "Customer edit form Delivery Cycle picker", "issues": ["No data-testid on the Picker; automation relies on the DOM <select> being the 2nd select on the page."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_delivery_cycle_48hr.py",
+    "/app/test_reports/pytest/delivery_cycle_48hr.xml"
+  ],
+  "action_items": [
+    "Review the fix at /app/backend/server.py (added `if user_data.delivery_cycle is not None: update_data['delivery_cycle'] = user_data.delivery_cycle` inside update_user_by_admin). This was the root cause blocking the entire 48hr feature end-to-end from the admin UI.",
+    "(Optional) Add data-testid attributes on order cards and Delivery Cycle picker for future UI regression."
+  ],
+  "critical_code_review_comments": [
+    "server.py update_user_by_admin uses explicit if-None field mapping — every new UserUpdate field must be re-listed here. Two other UserUpdate fields (favorite_products, is_approved, wallet_balance if present) may also silently drop through the same pattern; recommend refactoring to `user_data.model_dump(exclude_unset=True)` then filtering server-owned keys, so future model additions don't need manual wiring.",
+    "getOrderSourceStyle in manage-orders.tsx does a linear customers.find on every render; on large customer lists this is O(N*M). Consider building a `customersById` Map once via useMemo.",
+    "server.py is 5151 lines — well over the 700-line guideline; splitting into routers is overdue."
+  ],
+  "updated_files": [
+    "/app/backend/server.py (added delivery_cycle passthrough in PUT /api/admin/users/{id})",
+    "/app/backend/tests/test_delivery_cycle_48hr.py (new)"
+  ],
+  "success_rate": {"backend": "100% (3/3 after fix; 2/3 failed before fix due to missing passthrough)", "frontend": "100% (color coding verified for 24hr+standing on live data; admin+48hr styles verified in code; dropdown options verified in DOM)"},
+  "test_credentials": "Soman / Soman@123 (admin)",
+  "seed_data_creation": "No user creation. Test toggled delivery_cycle on 1 existing customer + on admin Soman, and reverted both in teardown (verified via subsequent GET).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression: /app/backend/tests/test_delivery_cycle_48hr.py. If admin PUT ever regresses to drop delivery_cycle again, test_delivery_date_reflects_customer_delivery_cycle will fail with 'No fields to update' 400. All colors on Manage Orders: 24hr=rgb(255,243,224), 48hr=rgb(232,245,233), Admin=rgb(252,228,236), Standing=rgb(227,242,253) — search by computed backgroundColor.",
+  "rca of the issue": "Root cause: PUT /api/admin/users/{user_id} in server.py uses explicit if-not-None field whitelisting to build update_data. When `delivery_cycle` was added to the UserUpdate Pydantic model, the corresponding `if user_data.delivery_cycle is not None: update_data['delivery_cycle'] = user_data.delivery_cycle` was NOT added to the handler. Result: sending only {\"delivery_cycle\": \"48hr\"} produced an empty update_data and the endpoint returned 400 'No fields to update'; sending it alongside other fields silently dropped the delivery_cycle. Reproduction: as admin, PUT /api/admin/users/{any-user} with body {\"delivery_cycle\":\"48hr\"} -> 400. Mitigation: added the missing 2-line passthrough. Long-term: switch to model_dump(exclude_unset=True) pattern to avoid manual per-field wiring."
+}
