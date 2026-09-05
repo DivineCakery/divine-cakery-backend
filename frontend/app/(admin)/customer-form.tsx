@@ -41,6 +41,7 @@ export default function CustomerFormScreen() {
     user_type: 'owner',
     linked_owner_id: '',
     route_code: '',
+    delivery_cycle: '24hr',
   });
 
   useEffect(() => {
@@ -93,6 +94,7 @@ export default function CustomerFormScreen() {
           user_type: user.user_type || 'owner',
           linked_owner_id: user.linked_owner_id || '',
           route_code: user.route_code || '',
+          delivery_cycle: user.delivery_cycle || '24hr',
         });
       }
     } catch (error) {
@@ -284,6 +286,21 @@ export default function CustomerFormScreen() {
               {routeCodes.map((rc: any) => (
                 <Picker.Item key={rc.id} label={`${rc.code} - ${rc.label}`} value={rc.code} />
               ))}
+            </Picker>
+          </View>
+
+          <Text style={styles.label}>Delivery Cycle</Text>
+          <View style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 8, overflow: 'hidden', marginBottom: 16, backgroundColor: '#fff' }}>
+            <Picker
+              selectedValue={formData.delivery_cycle}
+              onValueChange={(value: string) => setFormData({ ...formData, delivery_cycle: value })}
+              enabled={!loading}
+              style={{ height: 50, color: '#333' }}
+            >
+              <Picker.Item label="24hr (Next day delivery)" value="24hr" />
+              <Picker.Item label="48hr (+2 days delivery)" value="48hr" />
+              <Picker.Item label="Standing Orders" value="standing_orders" />
+              <Picker.Item label="Admin Created" value="admin_created" />
             </Picker>
           </View>
 

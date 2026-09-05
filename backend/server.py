@@ -176,65 +176,47 @@ def normalize_phone_number(phone: str) -> str:
 
 
 # Helper function to calculate delivery date based on IST time
-def calculate_delivery_date() -> datetime:
+def calculate_delivery_date(delivery_cycle: str = "24hr") -> datetime:
     """
     Calculate delivery date based on Indian Standard Time (IST).
     
     Rules:
-    - Orders placed before 4 AM IST: Delivery same day
-    - Orders placed at or after 4 AM IST: Delivery next day
-    
-    Examples:
-    - Order at 11 PM on 2.12.25 → Delivery: 3.12.25 (next day)
-    - Order at 3:30 AM on 3.12.25 → Delivery: 3.12.25 (same day)
-    - Order at 5 AM on 3.12.25 → Delivery: 4.12.25 (next day)
+    - 24hr: Orders before 4 AM IST → same day; after 4 AM → next day
+    - 48hr: Orders before 4 AM IST → tomorrow; after 4 AM → day after tomorrow
     
     Returns UTC datetime at midnight for the calculated delivery date
     """
     import pytz
     
-    # Get current time in IST
     ist = pytz.timezone('Asia/Kolkata')
     now_ist = datetime.now(ist)
-    
-    # Get the hour in IST
     current_hour_ist = now_ist.hour
     
-    # Calculate delivery date
-    if current_hour_ist < 4:
-        # Before 4 AM IST - deliver same day
-        delivery_date = now_ist.date()
+    if delivery_cycle == "48hr":
+        if current_hour_ist < 4:
+            delivery_date = (now_ist + timedelta(days=1)).date()
+        else:
+            delivery_date = (now_ist + timedelta(days=2)).date()
     else:
-        # At or after 4 AM IST - deliver next day
-        delivery_date = (now_ist + timedelta(days=1)).date()
+        # Default 24hr behavior
+        if current_hour_ist < 4:
+            delivery_date = now_ist.date()
+        else:
+            delivery_date = (now_ist + timedelta(days=1)).date()
     
-    # Convert to datetime at midnight IST, then to UTC for storage
-    # This ensures the date is stored correctly regardless of server timezone
     delivery_datetime_ist = ist.localize(datetime.combine(delivery_date, datetime.min.time()))
     delivery_datetime_utc = delivery_datetime_ist.astimezone(pytz.UTC)
-    
-    # Return as naive UTC datetime (MongoDB stores as UTC)
     delivery_datetime_naive_utc = delivery_datetime_utc.replace(tzinfo=None)
     
-    logger.info(f"Order time IST: {now_ist.strftime('%Y-%m-%d %H:%M:%S')} (Hour: {current_hour_ist}) → Delivery date: {delivery_date} → Stored as UTC: {delivery_datetime_naive_utc}")
+    logger.info(f"Order time IST: {now_ist.strftime('%Y-%m-%d %H:%M:%S')} (Hour: {current_hour_ist}, Cycle: {delivery_cycle}) → Delivery date: {delivery_date} → Stored as UTC: {delivery_datetime_naive_utc}")
     
     return delivery_datetime_naive_utc
 
 
-def get_delivery_date_info() -> dict:
+def get_delivery_date_info(delivery_cycle: str = "24hr") -> dict:
     """
     Get delivery date information for display to customers.
-    
-    Returns a dict with:
-    - delivery_date: The date string (YYYY-MM-DD)
-    - delivery_date_formatted: Human readable format (e.g., "Monday, December 23, 2025")
-    - day_name: Day of week (e.g., "Monday")
-    - is_same_day: Whether it's same day delivery
-    - order_cutoff_message: Message explaining the cutoff time
-    
-    Rules (all times in IST):
-    - Orders between 12 midnight to 4 AM: Same day delivery
-    - Orders between 4 AM to 12 midnight: Next day delivery
+    Supports 24hr and 48hr delivery cycles.
     """
     import pytz
     
@@ -242,15 +224,20 @@ def get_delivery_date_info() -> dict:
     now_ist = datetime.now(ist)
     current_hour = now_ist.hour
     
-    # Calculate delivery date
-    if current_hour < 4:
-        # Before 4 AM IST - deliver same day
-        delivery_date = now_ist.date()
-        is_same_day = True
+    if delivery_cycle == "48hr":
+        if current_hour < 4:
+            delivery_date = (now_ist + timedelta(days=1)).date()
+            is_same_day = False
+        else:
+            delivery_date = (now_ist + timedelta(days=2)).date()
+            is_same_day = False
     else:
-        # At or after 4 AM IST - deliver next day
-        delivery_date = (now_ist + timedelta(days=1)).date()
-        is_same_day = False
+        if current_hour < 4:
+            delivery_date = now_ist.date()
+            is_same_day = True
+        else:
+            delivery_date = (now_ist + timedelta(days=1)).date()
+            is_same_day = False
     
     # Format for display
     delivery_datetime = datetime.combine(delivery_date, datetime.min.time())
@@ -854,17 +841,18 @@ async def update_app_version_settings(
 
 # Delivery Date Endpoint (Public - for checkout page)
 @api_router.get("/delivery-date")
-async def get_expected_delivery_date():
+async def get_expected_delivery_date(
+    current_user: User = Depends(get_current_user_optional)
+):
     """
-    Get the expected delivery date based on current IST time.
-    
-    Rules (all times in IST):
-    - Orders between 12 midnight to 4 AM: Same day delivery
-    - Orders between 4 AM to 12 midnight: Next day delivery
-    
-    This endpoint is public so customers can see the delivery date before logging in.
+    Get the expected delivery date based on current IST time and user's delivery cycle.
     """
-    return get_delivery_date_info()
+    delivery_cycle = "24hr"
+    if current_user:
+        user_data = await db.users.find_one({"id": current_user.id}, {"delivery_cycle": 1})
+        if user_data and user_data.get("delivery_cycle"):
+            delivery_cycle = user_data["delivery_cycle"]
+    return get_delivery_date_info(delivery_cycle)
 
 
 # Category Routes
@@ -2043,8 +2031,10 @@ async def create_order(
     else:
         payment_status = "pending"
     
-    # Calculate delivery date based on IST time and 4 AM cutoff
-    delivery_date = calculate_delivery_date()
+    # Calculate delivery date based on IST time, 4 AM cutoff, and customer's delivery cycle
+    user_data_for_cycle = await db.users.find_one({"id": current_user.id}, {"delivery_cycle": 1})
+    delivery_cycle = (user_data_for_cycle or {}).get("delivery_cycle", "24hr") or "24hr"
+    delivery_date = calculate_delivery_date(delivery_cycle)
     
     # STANDING ORDER OVERRIDE: Delete auto-generated standing order for this customer on this delivery date
     # Manual customer orders take precedence over auto-generated ones

@@ -83,6 +83,7 @@ class UserBase(BaseModel):
     pay_later_max_limit: float = 0  # Maximum order value for Pay Later
     is_superadmin: bool = False  # Superadmin can create other admin users
     route_code: Optional[str] = None  # Delivery route code for customers
+    delivery_cycle: Optional[str] = None  # '24hr', '48hr', 'standing_orders', 'admin_created'
 
 
 class UserCreate(BaseModel):
@@ -100,6 +101,7 @@ class UserCreate(BaseModel):
     linked_owner_id: Optional[str] = None
     role: Optional[UserRole] = UserRole.CUSTOMER  # Allow specifying role when creating
     route_code: Optional[str] = None
+    delivery_cycle: Optional[str] = None
 
 
 class UserUpdate(BaseModel):
@@ -118,6 +120,7 @@ class UserUpdate(BaseModel):
     user_type: Optional[str] = None
     new_password: Optional[str] = None  # For password change
     route_code: Optional[str] = None
+    delivery_cycle: Optional[str] = None
 
 
 class UserLogin(BaseModel):

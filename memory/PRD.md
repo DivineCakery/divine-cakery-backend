@@ -105,6 +105,11 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
   - #8: Modal content not hidden behind bottom tabs (paddingBottom: 120)
   - #9: Picker text color fixed (#333) for customer/route code pickers
 
+- **Delivery Cycle Feature (DONE)**
+  - #1: Added delivery_cycle field to customer (24hr/48hr/standing_orders/admin_created) in create/edit form
+  - #2: Orders page color-coded by source: Admin=pink/red, 48hr=green, 24hr=orange, Standing=blue
+  - #3: 48hr customers get delivery date = order date + 2 days; backend calculate_delivery_date and get_delivery_date_info updated
+
 ## Pending Issues
 - **P1**: Multigrain & PVR Sandwich department assignments in Prep Report
 - **P2**: Android EAS build verification

@@ -32,6 +32,7 @@ const STATUS_COLORS: any = {
 
 export default function ManageOrdersScreen() {
   const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   // Default to today's date for faster loading (instead of loading all 7 days)
@@ -61,7 +62,17 @@ export default function ManageOrdersScreen() {
 
   useEffect(() => {
     fetchOrders();
+    fetchCustomersForColors();
   }, [selectedDate]);
+
+  const fetchCustomersForColors = async () => {
+    try {
+      const users = await apiService.getAllUsers();
+      setCustomers(users);
+    } catch (e) {
+      // Non-critical - colors will default to 24hr
+    }
+  };
 
   const fetchOrders = async () => {
     try {
@@ -510,6 +521,15 @@ export default function ManageOrdersScreen() {
     });
   };
 
+  const getOrderSourceStyle = (item: any) => {
+    if (item.placed_by_admin) return styles.orderCardAdmin;
+    if (item.is_standing_order || item.standing_order_id) return styles.orderCardStanding;
+    // Check customer's delivery cycle from the order's user data
+    const customer = customers.find((c: any) => c.id === item.user_id);
+    if (customer?.delivery_cycle === '48hr') return styles.orderCard48hr;
+    return styles.orderCard24hr;
+  };
+
   const renderOrder = ({ item, index }: any) => {
     const isExpanded = expandedOrderId === item.id;
     const statusColor = STATUS_COLORS[item.order_status || item.status || 'pending'] || '#999';
@@ -519,7 +539,7 @@ export default function ManageOrdersScreen() {
         style={[
           styles.orderCard,
           styles.compactOrderCard,
-          index % 2 === 0 ? styles.orderCardEven : styles.orderCardOdd,
+          getOrderSourceStyle(item),
           item.is_pay_later && styles.orderCardPayLater
         ]}
         onPress={() => setExpandedOrderId(isExpanded ? null : item.id)}
@@ -1282,6 +1302,10 @@ const styles = StyleSheet.create({
   compactOrderCard: { padding: 12, marginBottom: 8 },
   orderCardEven: { backgroundColor: '#fff' },
   orderCardOdd: { backgroundColor: '#FFFACD' },
+  orderCardAdmin: { backgroundColor: '#fce4ec', borderLeftWidth: 4, borderLeftColor: '#e53935' },
+  orderCard48hr: { backgroundColor: '#e8f5e9', borderLeftWidth: 4, borderLeftColor: '#43a047' },
+  orderCard24hr: { backgroundColor: '#fff3e0', borderLeftWidth: 4, borderLeftColor: '#fb8c00' },
+  orderCardStanding: { backgroundColor: '#e3f2fd', borderLeftWidth: 4, borderLeftColor: '#1e88e5' },
   orderCardPayLater: { 
     backgroundColor: '#FFEBEE', 
     borderWidth: 2, 
