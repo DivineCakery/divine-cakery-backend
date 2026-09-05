@@ -492,30 +492,36 @@ export default function StandingOrdersScreen() {
     );
   };
 
-  const handleDuplicate = async (orderId: string) => {
-    showAlert(
-      'Duplicate Standing Order',
-      'This will create a copy of this standing order with the same settings. Continue?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Duplicate',
-          onPress: async () => {
-            try {
-              setLoading(true);
-              await apiService.duplicateStandingOrder(orderId);
-              await fetchData();
-              setLoading(false);
-              showAlert('Success', 'Standing order duplicated successfully');
-            } catch (error: any) {
-              setLoading(false);
-              console.error('Error duplicating standing order:', error);
-              showAlert('Error', error.response?.data?.detail || 'Failed to duplicate standing order');
-            }
-          }
-        }
-      ]
-    );
+  // Duplicate modal state
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
+  const [duplicatingOrderId, setDuplicatingOrderId] = useState<string | null>(null);
+  const [duplicateCustomerId, setDuplicateCustomerId] = useState('');
+  const [duplicateCustomerSearch, setDuplicateCustomerSearch] = useState('');
+  const [duplicating, setDuplicating] = useState(false);
+
+  const openDuplicateModal = (orderId: string, currentCustomerId: string) => {
+    setDuplicatingOrderId(orderId);
+    setDuplicateCustomerId(currentCustomerId);
+    setDuplicateCustomerSearch('');
+    setShowDuplicateModal(true);
+  };
+
+  const handleDuplicate = async () => {
+    if (!duplicatingOrderId) return;
+    setDuplicating(true);
+    try {
+      const result = await apiService.duplicateStandingOrder(
+        duplicatingOrderId,
+        duplicateCustomerId || undefined
+      );
+      await fetchData();
+      setShowDuplicateModal(false);
+      showAlert('Success', result.message || 'Standing order duplicated successfully');
+    } catch (error: any) {
+      showAlert('Error', error.response?.data?.detail || 'Failed to duplicate standing order');
+    } finally {
+      setDuplicating(false);
+    }
   };
 
   const handleDeleteOccurrence = async (standingOrderId: string, orderId: string) => {
@@ -620,7 +626,7 @@ export default function StandingOrdersScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.actionButton, styles.duplicateButton]}
-              onPress={() => handleDuplicate(item.id)}
+              onPress={() => openDuplicateModal(item.id, item.customer_id)}
             >
               <Ionicons name="copy" size={18} color="#fff" />
               <Text style={styles.actionButtonText}>Duplicate</Text>
@@ -1571,6 +1577,83 @@ export default function StandingOrdersScreen() {
           </View>
         </Modal>
       )}
+
+      {/* Duplicate Modal - Customer Selection */}
+      <Modal visible={showDuplicateModal} animationType="slide" transparent>
+        <View style={styles.duplicateModalOverlay}>
+          <View style={styles.duplicateModalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Duplicate Standing Order</Text>
+              <TouchableOpacity onPress={() => setShowDuplicateModal(false)}>
+                <Ionicons name="close" size={28} color="#8B4513" />
+              </TouchableOpacity>
+            </View>
+            
+            <Text style={{ fontSize: 14, color: '#666', padding: 16, paddingBottom: 8 }}>
+              Select a customer for the duplicated order:
+            </Text>
+
+            <View style={{ paddingHorizontal: 16 }}>
+              <TextInput
+                style={styles.productSearchInput}
+                placeholder="Search customers..."
+                value={duplicateCustomerSearch}
+                onChangeText={setDuplicateCustomerSearch}
+                placeholderTextColor="#999"
+              />
+            </View>
+
+            <ScrollView style={{ maxHeight: 300, paddingHorizontal: 16 }}>
+              {customers
+                .filter((c: any) => {
+                  const name = (c.business_name || c.username || '').toLowerCase();
+                  return name.includes(duplicateCustomerSearch.toLowerCase());
+                })
+                .sort((a: any, b: any) => (a.business_name || a.username).localeCompare(b.business_name || b.username))
+                .map((c: any) => (
+                  <TouchableOpacity
+                    key={c.id}
+                    style={[
+                      styles.duplicateCustomerItem,
+                      duplicateCustomerId === c.id && styles.duplicateCustomerItemSelected,
+                    ]}
+                    onPress={() => setDuplicateCustomerId(c.id)}
+                  >
+                    <Text style={[
+                      styles.duplicateCustomerText,
+                      duplicateCustomerId === c.id && { color: '#fff' },
+                    ]}>
+                      {c.business_name || c.username}
+                    </Text>
+                    {duplicateCustomerId === c.id && (
+                      <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                    )}
+                  </TouchableOpacity>
+                ))}
+            </ScrollView>
+
+            <View style={{ flexDirection: 'row', gap: 12, padding: 16 }}>
+              <TouchableOpacity
+                style={[styles.duplicateModalBtn, { backgroundColor: '#eee', flex: 1 }]}
+                onPress={() => setShowDuplicateModal(false)}
+              >
+                <Text style={{ fontWeight: '600', color: '#666' }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.duplicateModalBtn, { backgroundColor: '#8B4513', flex: 1 }]}
+                onPress={handleDuplicate}
+                disabled={duplicating}
+              >
+                {duplicating ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={{ fontWeight: 'bold', color: '#fff' }}>Duplicate</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1729,6 +1812,41 @@ const styles = StyleSheet.create({
   },
   duplicateButton: {
     backgroundColor: '#2196F3',
+  },
+  duplicateModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  duplicateModalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    width: '90%',
+    maxWidth: 500,
+    maxHeight: '80%',
+  },
+  duplicateCustomerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 4,
+    backgroundColor: '#f5f5f5',
+  },
+  duplicateCustomerItemSelected: {
+    backgroundColor: '#8B4513',
+  },
+  duplicateCustomerText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+  },
+  duplicateModalBtn: {
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
   },
   deleteButton: {
     backgroundColor: '#f44336',

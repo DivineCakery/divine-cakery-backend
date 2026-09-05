@@ -515,8 +515,9 @@ class ApiService {
     return response.data;
   }
 
-  async duplicateStandingOrder(standingOrderId: string) {
-    const response = await this.api.post(`/admin/standing-orders/${standingOrderId}/duplicate`);
+  async duplicateStandingOrder(standingOrderId: string, customerId?: string) {
+    const body = customerId ? { customer_id: customerId } : {};
+    const response = await this.api.post(`/admin/standing-orders/${standingOrderId}/duplicate`, body);
     return response.data;
   }
 

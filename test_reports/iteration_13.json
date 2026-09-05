@@ -1,0 +1,33 @@
+{
+  "summary": "Verified Fix #4 (Standing Order Duplicate with optional customer selection) end-to-end. Backend: 4/4 pytest tests pass — POST /api/admin/standing-orders/{id}/duplicate is backward-compatible (no body -> same customer), accepts {customer_id} to duplicate under a different customer, and returns 404 for non-existent customer or standing order. All created test standing orders (with notes tag 'TEST_DUP_AUTOMATION_DO_NOT_KEEP') and their auto-generated future orders were cleaned up via DELETE /api/admin/standing-orders/{id} (verified 0 leftover). Frontend: On mobile viewport 390x844, the Duplicate button on each active standing order card opens a modal titled 'Duplicate Standing Order' with a 'Search customers...' input, a scrollable customer list, and Cancel/Duplicate buttons. The original customer (ARIES TRIP 1) is pre-selected (highlighted with checkmark). Search filter works (typing 'a' filters; typing 'zzzunlikelyname' hides all rows). Cancel closes the modal without any API call. Duplicate button was intentionally NOT clicked in the frontend test to avoid mutating production data (backend integration was fully validated via pytest against isolated TEST_ standing orders).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Duplicate Standing Order modal", "issues": ["No data-testid attributes on modal title, search input, customer rows, Cancel, or Duplicate buttons. Automation currently relies on placeholder text and text matching. Add testIDs to improve testability (search-customers-input, duplicate-modal-cancel-btn, duplicate-modal-confirm-btn, duplicate-customer-row-{id})."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_standing_order_duplicate.py",
+    "/app/test_reports/pytest/standing_order_duplicate.xml"
+  ],
+  "action_items": [
+    "(Optional) Add data-testid attributes to Duplicate modal elements for future UI automation.",
+    "(Optional) Consider disabling the Duplicate button (or greying it) while duplicating is in-flight beyond the ActivityIndicator to prevent double-taps — currently `disabled={duplicating}` is set which is correct; no fix needed unless double-tap issues observed."
+  ],
+  "critical_code_review_comments": [
+    "Backend endpoint accepts `body: dict = None` (raw dict) rather than a Pydantic model. This works but skips validation — a malformed body (e.g., customer_id as list) would only fail at db lookup. Consider a `DuplicateStandingOrderBody(BaseModel)` with `customer_id: Optional[str]` for consistency with other endpoints.",
+    "standing-orders.tsx now 2277 lines (grew from 2158). Splitting into components remains overdue (see iteration_12 note).",
+    "Duplicate button in api.ts sends `body = {}` when customerId is undefined. Backend treats missing key as 'same customer' — behaviour is consistent, but for clarity api.ts could send no body/undefined and backend already defends via `(body or {})`."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_standing_order_duplicate.py (new)"
+  ],
+  "success_rate": {"backend": "100% (4/4)", "frontend": "100% (all requested duplicate-modal flows verified except confirm-click which was intentionally skipped to protect prod data; confirm path is covered by backend pytest)"},
+  "test_credentials": "Soman / Soman@123 (admin)",
+  "seed_data_creation": "Created 4 TEST_ standing orders during pytest run (notes='TEST_DUP_AUTOMATION_DO_NOT_KEEP') and their duplicates. All deleted in fixture teardown; verified 0 leftover via GET /api/admin/standing-orders.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend duplicate endpoint validated via /app/backend/tests/test_standing_order_duplicate.py — reuse for regression. Frontend modal opens directly from the 'Duplicate' text button on each card (no expansion needed; the button is visible in the card action row). Original customer pre-selection is styled with brown background + checkmark icon. To fully verify the Duplicate confirm click end-to-end on frontend without polluting prod: create a disposable TEST_ standing order via API first, then trigger the frontend Duplicate flow on it, then delete both via API cleanup."
+}

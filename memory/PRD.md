@@ -110,6 +110,11 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
   - #2: Orders page color-coded by source: Admin=pink/red, 48hr=green, 24hr=orange, Standing=blue
   - #3: 48hr customers get delivery date = order date + 2 days; backend calculate_delivery_date and get_delivery_date_info updated
 
+- **Standing Order Duplicate Fix (#4 DONE)**
+  - Duplicate button opens modal with searchable customer list
+  - Original customer pre-selected, can choose different customer
+  - Backend accepts optional customer_id in duplicate endpoint
+
 ## Pending Issues
 - **P1**: Multigrain & PVR Sandwich department assignments in Prep Report
 - **P2**: Android EAS build verification

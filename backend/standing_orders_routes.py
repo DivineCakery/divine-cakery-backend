@@ -480,27 +480,31 @@ def setup_standing_orders_routes(api_router, db, get_current_admin):
     @api_router.post("/admin/standing-orders/{standing_order_id}/duplicate")
     async def duplicate_standing_order(
         standing_order_id: str,
+        body: dict = None,
         current_user: User = Depends(get_current_admin)
     ):
-        """Duplicate an existing standing order"""
-        # Find the original standing order
+        """Duplicate an existing standing order. Optionally assign to a different customer."""
         original = await db.standing_orders.find_one({"id": standing_order_id})
         if not original:
             raise HTTPException(status_code=404, detail="Standing order not found")
         
-        # Get customer info
-        customer = await db.users.find_one({"id": original["customer_id"]})
+        # Use new customer_id if provided, otherwise same customer
+        new_customer_id = (body or {}).get("customer_id") or original["customer_id"]
+        customer = await db.users.find_one({"id": new_customer_id})
+        if not customer:
+            raise HTTPException(status_code=404, detail="Customer not found")
         
-        # Create new standing order with same settings
+        customer_name = customer.get("business_name") or customer.get("username", "Unknown")
+        
         new_standing_order = {
             "id": str(uuid.uuid4()),
-            "customer_id": original["customer_id"],
-            "customer_name": original.get("customer_name", customer.get("name") if customer else "Unknown"),
+            "customer_id": new_customer_id,
+            "customer_name": customer_name,
             "items": original["items"],
             "recurrence_type": original["recurrence_type"],
             "recurrence_config": original.get("recurrence_config", {}),
             "duration_type": original.get("duration_type", "indefinite"),
-            "end_date": None,  # Reset end date for new order
+            "end_date": None,
             "notes": f"[Copy] {original.get('notes', '')}".strip(),
             "status": StandingOrderStatus.ACTIVE,
             "created_at": datetime.utcnow(),
@@ -509,12 +513,10 @@ def setup_standing_orders_routes(api_router, db, get_current_admin):
         }
         
         await db.standing_orders.insert_one(new_standing_order)
-        
-        # Generate orders for next 10 days
         await generate_orders_for_standing_order(db, new_standing_order, days_ahead=10)
         
         return {
-            "message": "Standing order duplicated successfully",
+            "message": f"Standing order duplicated for {customer_name}",
             "new_standing_order_id": new_standing_order["id"]
         }
     
