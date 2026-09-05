@@ -719,7 +719,7 @@ export default function ManageOrdersScreen() {
                   <Text style={styles.actionButtonText}>Cancelled</Text>
                 </View>
               )}
-              {item.standing_order_id && (
+              {item.standing_order_id && (item.order_status || item.status) !== 'confirmed' && (
                 <TouchableOpacity
                   style={styles.deleteOccurrenceBtn}
                   onPress={() => handleDeleteStandingOrderOccurrence(item)}
