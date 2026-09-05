@@ -1,0 +1,55 @@
+{
+  "summary": "Frontend-only verification of Standing Orders quick fixes (#5-#9) and customer-form route code picker color (#9). All 8 features from the request pass end-to-end in the Expo web build on mobile viewport (390x844). Tested against production DB with read/open-close only — NO standing orders were created or modified.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "fetchData in standing-orders.tsx",
+        "issue": "Uses Promise.all([getStandingOrders, getAllUsers, getProducts]). If any one call fails (e.g., transient 401 during auth-token restore on cold load), the whole batch rejects and customers/products state stay empty even though /api/products succeeded. Consider Promise.allSettled or independent try/catch so partial data still populates the form. Reproduced once in an incognito-like fresh page load where token had not been rehydrated from AsyncStorage yet.",
+        "affected_selectors": ["Add Product button (no-op when products=[])", "Customer picker (only 'Select a customer...')"]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "Edit Standing Order modal (product selector button)",
+        "issues": ["Selected product name is still truncated inside the CLOSED selector button (e.g., 'BURGER BUNS. TOWER. Wh...') because of numberOfLines=1 + limited row width. Full name is only visible inside the OPEN dropdown list. This matches the described fix scope (#6 says full text visible in the selector/dropdown), but worth flagging: an alternative is to allow 2 lines in the closed button too."]
+      },
+      {
+        "screen": "Create Standing Order modal (Customer Picker)",
+        "issues": ["React console warning: `value` prop on `select` should not be null. Root cause: <Picker selectedValue={selectedCustomer}> with selectedCustomer=null. Change initial state to '' or coerce to '' to remove the warning."]
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Robustness) Replace Promise.all in standing-orders.tsx fetchData with Promise.allSettled so a single 401 does not leave products/customers empty.",
+    "(Warning) Initialize selectedCustomer to '' (or coerce) to remove React 'select value should not be null' warning in Create Standing Order modal.",
+    "(Testability) Add testID/data-testid to key elements in standing-orders.tsx: FAB (+), modal close button, product selector button, product search input, product dropdown items, Add Product button, Edit/Duplicate/Cancel buttons. Currently tests must rely on text and coordinates."
+  ],
+  "critical_code_review_comments": [
+    "standing-orders.tsx is 2158 lines and holds both Create and Edit modals + 6 nested date-picker modals — well over the 700-line guideline. Split into components (StandingOrderCreateModal, StandingOrderEditModal, ProductSelector, DatePickerModal) and a shared hook for fetchData/validation to reduce duplication.",
+    "Product searchable dropdown code (lines ~796-830 and ~1290-1330) is duplicated between Create and Edit modals. Extract a single <SearchableProductPicker> component.",
+    "Close (X) icon TouchableOpacity has no accessibilityLabel/testID. Automated tests currently locate it by pixel coordinates (~360,32)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only request)", "frontend": "100% (8/8 features verified)"},
+  "test_credentials": "Soman / Soman@123 (admin) — token stored under localStorage key 'authToken'",
+  "seed_data_creation": "None. Verified against production DB in read/open-close mode. No POST/PUT/DELETE issued to /api/admin/standing-orders.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Expo web login: fill inputs[0]=username, inputs[1]=password, click text 'Login'. AsyncStorage token key is 'authToken' in localStorage. Standing Orders page: FAB (+) is bottom-right at ~(340,694) on 390x844 viewport. Close X of modals is at ~(360,32). Customer picker renders as native <select> on web with all customers. Product selector is a custom TouchableOpacity dropdown that requires clicking 'Add Product' first (products state must be non-empty). To test Edit modal without mutating data, open Edit and immediately click X — do NOT press 'Update Standing Order'. Backend endpoint /api/admin/standing-orders requires role=admin (Depends(get_current_admin)); Soman qualifies. GET /api/products is public via get_current_user_optional.",
+  "verified_features": [
+    "1. FAB opens Create Standing Order modal — PASS",
+    "2. X closes Create modal (returns to list) — PASS",
+    "3. X closes Edit Standing Order modal — PASS",
+    "4. Product selector opens searchable dropdown with 'Search products...' input on tap — PASS",
+    "5. Typing 'bread' filters to matching products only (Bread crumbs, BRIOCHE HERB GARLIC BREAD 570g, Divine Jumbo Milk/Wheat Bread 440g) — PASS",
+    "6. Selecting a product shows its name in the selector button (e.g., 'Almond croissant') — PASS",
+    "7. Modal content is scrollable and Create/Update button is visible above bottom tabs (paddingBottom: 120 applied) — PASS",
+    "8. customer-form.tsx line 281 Picker style has color: '#333' — verified in source; picker items visible — PASS"
+  ]
+}

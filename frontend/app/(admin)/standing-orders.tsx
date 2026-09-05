@@ -37,7 +37,7 @@ export default function StandingOrdersScreen() {
 
   // Create modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [selectedCustomer, setSelectedCustomer] = useState('');
   const [selectedProducts, setSelectedProducts] = useState([]); // [{product_id, product_name, quantity, price}]
   const [recurrenceType, setRecurrenceType] = useState('weekly_days'); // weekly_days or interval
   const [selectedDays, setSelectedDays] = useState([]); // [0,1,2,3,4,5,6] for Mon-Sun
@@ -68,6 +68,12 @@ export default function StandingOrdersScreen() {
   const [showEditEndDatePicker, setShowEditEndDatePicker] = useState(false);
   const [editNotes, setEditNotes] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Product search states
+  const [productSearchQuery, setProductSearchQuery] = useState('');
+  const [editProductSearchQuery, setEditProductSearchQuery] = useState('');
+  const [activeProductIndex, setActiveProductIndex] = useState<number | null>(null);
+  const [activeEditProductIndex, setActiveEditProductIndex] = useState<number | null>(null);
 
   const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const intervalOptions = [
@@ -788,22 +794,41 @@ export default function StandingOrdersScreen() {
             {selectedProducts.map((item, index) => (
               <View key={index} style={styles.productRow}>
                 <View style={styles.productPickerWrapper}>
-                  <Picker
-                    selectedValue={item.product_id}
-                    onValueChange={(value) => updateProduct(index, 'product', value)}
-                    style={styles.productPicker}
+                  <TouchableOpacity
+                    style={styles.productSelectorBtn}
+                    onPress={() => { setActiveProductIndex(activeProductIndex === index ? null : index); setProductSearchQuery(''); }}
                   >
-                    <Picker.Item label="Select product..." value="" />
-                    {products
-                      .sort((a: any, b: any) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
-                      .map((product: any) => (
-                        <Picker.Item
-                          key={product.id}
-                          label={product.name}
-                          value={product.id}
-                        />
-                      ))}
-                  </Picker>
+                    <Text style={[styles.productSelectorText, !item.product_id && { color: '#999' }]} numberOfLines={2}>
+                      {item.product_id ? (products.find((p: any) => p.id === item.product_id)?.name || 'Select...') : 'Select product...'}
+                    </Text>
+                    <Ionicons name={activeProductIndex === index ? "chevron-up" : "chevron-down"} size={18} color="#8B4513" />
+                  </TouchableOpacity>
+                  {activeProductIndex === index && (
+                    <View style={styles.productDropdown}>
+                      <TextInput
+                        style={styles.productSearchInput}
+                        placeholder="Search products..."
+                        value={productSearchQuery}
+                        onChangeText={setProductSearchQuery}
+                        autoFocus
+                        placeholderTextColor="#999"
+                      />
+                      <ScrollView style={styles.productDropdownList} nestedScrollEnabled>
+                        {products
+                          .filter((p: any) => p.name.toLowerCase().includes(productSearchQuery.toLowerCase()))
+                          .sort((a: any, b: any) => a.name.localeCompare(b.name))
+                          .map((product: any) => (
+                            <TouchableOpacity
+                              key={product.id}
+                              style={styles.productDropdownItem}
+                              onPress={() => { updateProduct(index, 'product', product.id); setActiveProductIndex(null); setProductSearchQuery(''); }}
+                            >
+                              <Text style={styles.productDropdownItemText}>{product.name}</Text>
+                            </TouchableOpacity>
+                          ))}
+                      </ScrollView>
+                    </View>
+                  )}
                 </View>
                 <TextInput
                   style={styles.quantityInput}
@@ -1264,22 +1289,41 @@ export default function StandingOrdersScreen() {
                 {editSelectedProducts.map((item, index) => (
                   <View key={index} style={styles.productRow}>
                     <View style={styles.productPickerWrapper}>
-                      <Picker
-                        selectedValue={item.product_id}
-                        onValueChange={(value) => updateEditProduct(index, 'product', value)}
-                        style={styles.productPicker}
+                      <TouchableOpacity
+                        style={styles.productSelectorBtn}
+                        onPress={() => { setActiveEditProductIndex(activeEditProductIndex === index ? null : index); setEditProductSearchQuery(''); }}
                       >
-                        <Picker.Item label="Select product..." value="" />
-                        {products
-                          .sort((a: any, b: any) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
-                          .map((product: any) => (
-                            <Picker.Item
-                              key={product.id}
-                              label={product.name}
-                              value={product.id}
-                            />
-                          ))}
-                      </Picker>
+                        <Text style={[styles.productSelectorText, !item.product_id && { color: '#999' }]} numberOfLines={2}>
+                          {item.product_id ? (products.find((p: any) => p.id === item.product_id)?.name || 'Select...') : 'Select product...'}
+                        </Text>
+                        <Ionicons name={activeEditProductIndex === index ? "chevron-up" : "chevron-down"} size={18} color="#8B4513" />
+                      </TouchableOpacity>
+                      {activeEditProductIndex === index && (
+                        <View style={styles.productDropdown}>
+                          <TextInput
+                            style={styles.productSearchInput}
+                            placeholder="Search products..."
+                            value={editProductSearchQuery}
+                            onChangeText={setEditProductSearchQuery}
+                            autoFocus
+                            placeholderTextColor="#999"
+                          />
+                          <ScrollView style={styles.productDropdownList} nestedScrollEnabled>
+                            {products
+                              .filter((p: any) => p.name.toLowerCase().includes(editProductSearchQuery.toLowerCase()))
+                              .sort((a: any, b: any) => a.name.localeCompare(b.name))
+                              .map((product: any) => (
+                                <TouchableOpacity
+                                  key={product.id}
+                                  style={styles.productDropdownItem}
+                                  onPress={() => { updateEditProduct(index, 'product', product.id); setActiveEditProductIndex(null); setEditProductSearchQuery(''); }}
+                                >
+                                  <Text style={styles.productDropdownItemText}>{product.name}</Text>
+                                </TouchableOpacity>
+                              ))}
+                          </ScrollView>
+                        </View>
+                      )}
                     </View>
                     <TextInput
                       style={styles.quantityInput}
@@ -1760,6 +1804,7 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     padding: 16,
+    paddingBottom: 120,
   },
   sectionLabel: {
     fontSize: 16,
@@ -1778,6 +1823,7 @@ const styles = StyleSheet.create({
   picker: {
     height: 50,
     paddingTop: 8,
+    color: '#333',
   },
   productPickerWrapper: {
     flex: 1,
@@ -1789,6 +1835,43 @@ const styles = StyleSheet.create({
   },
   productPicker: {
     height: 50,
+    color: '#333',
+  },
+  productSelectorBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 50,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  productSelectorText: {
+    fontSize: 14,
+    color: '#333',
+    flex: 1,
+  },
+  productDropdown: {
+    borderTopWidth: 1,
+    borderColor: '#eee',
+  },
+  productSearchInput: {
+    padding: 10,
+    fontSize: 14,
+    borderBottomWidth: 1,
+    borderColor: '#eee',
+    backgroundColor: '#fafafa',
+    color: '#333',
+  },
+  productDropdownList: {
+    maxHeight: 180,
+  },
+  productDropdownItem: {
+    padding: 12,
+    borderBottomWidth: 1,
+    borderColor: '#f0f0f0',
+  },
+  productDropdownItemText: {
+    fontSize: 14,
     color: '#333',
   },
   pickerContainer: {

@@ -95,10 +95,15 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
   - Admin page at /order-restrictions: CRUD for product restrictions
   - Day restrictions: select which days a product is unavailable (delivery day based)
   - Max daily quantity: cap total orders across all customers per delivery day
-  - Customer popup messages: day unavailable message + quantity exceeded message with remaining count
-  - Restriction checks on: product-detail, favorites, products pages
+  - Customer popup messages: day unavailable + quantity exceeded with remaining count
   - Admin/manager orders are exempt from restrictions
-  - Dashboard button added for 'Order Restrictions'
+
+- **Standing Orders Quick Fixes (DONE)**
+  - #5: Replaced product Picker with searchable dropdown (type to filter)
+  - #6: Product names show full text (2 lines, no truncation)
+  - #7: Close/back buttons in create/edit modals working
+  - #8: Modal content not hidden behind bottom tabs (paddingBottom: 120)
+  - #9: Picker text color fixed (#333) for customer/route code pickers
 
 ## Pending Issues
 - **P1**: Multigrain & PVR Sandwich department assignments in Prep Report

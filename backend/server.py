@@ -2439,7 +2439,7 @@ async def get_orders(
                     order_dict["delivery_date_ist"] = delivery_ist.strftime("%Y-%m-%d")
                     order_dict["delivery_date_formatted"] = delivery_ist.strftime("%A, %B %d, %Y")
                     # Keep the original delivery_date string unchanged
-                except:
+                except Exception:
                     # If parsing fails, just use the string as-is
                     order_dict["delivery_date_ist"] = delivery_dt[:10] if len(delivery_dt) >= 10 else delivery_dt
                     order_dict["delivery_date_formatted"] = delivery_dt
@@ -2494,7 +2494,7 @@ async def get_order(order_id: str, current_user: User = Depends(get_current_user
                 order_dict["delivery_date_ist"] = delivery_ist.strftime("%Y-%m-%d")
                 order_dict["delivery_date_formatted"] = delivery_ist.strftime("%A, %B %d, %Y")
                 order_dict["delivery_date"] = f"{delivery_ist.strftime('%Y-%m-%d')}T12:00:00.000Z"
-            except:
+            except Exception:
                 order_dict["delivery_date_ist"] = delivery_dt[:10] if len(delivery_dt) >= 10 else delivery_dt
                 order_dict["delivery_date_formatted"] = delivery_dt
     
@@ -2999,7 +2999,7 @@ async def auto_inactivate_inactive_users(
 
 # Wallet Management Routes
 @api_router.get("/wallet", response_model=Wallet)
-async def get_wallet(current_user: User = Depends(get_current_user)):
+async def get_wallet_balance(current_user: User = Depends(get_current_user)):
     """Get wallet balance for current user"""
     wallet = await db.wallets.find_one({"user_id": current_user.id})
     if not wallet:
@@ -4712,7 +4712,7 @@ async def version_check():
     try:
         # Get current git commit hash
         commit_hash = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).decode('ascii').strip()
-    except:
+    except Exception:
         commit_hash = "unknown"
     
     return {

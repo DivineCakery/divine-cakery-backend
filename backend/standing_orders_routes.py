@@ -581,6 +581,8 @@ def setup_standing_orders_routes(api_router, db, get_current_admin):
         )
         
         updated_order = await db.orders.find_one({"id": order_id})
+        if updated_order:
+            updated_order["_id"] = str(updated_order["_id"])
         return updated_order
     
     
