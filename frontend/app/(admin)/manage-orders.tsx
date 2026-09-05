@@ -1644,9 +1644,10 @@ const styles = StyleSheet.create({
   },
   deliveryDateContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 4,
+    flexWrap: 'wrap',
+    gap: 8,
   },
   editDateButton: {
     flexDirection: 'row',
