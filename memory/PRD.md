@@ -140,3 +140,12 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
 - `delivery_date` format: YYYY-MM-DD (IST) → stored as naive UTC datetime
 - Prep Report queries MUST use UTC-converted ranges for delivery_date filtering
 - Wallet topup: Only credit once per transaction (check status before incrementing)
+
+## 2027-01-01 — Mobile UI batch (9 items)
+- Dashboard: "Daily Items Report" → "Reports"; green Daily Reports section removed; "Place Customer Orders" label.
+- Brown headers + bigger top margin: Manage Discounts (+Add modal w/ back, customer dropdown+search, calendar dates via components/DateField.tsx), Route Summaries, Route Codes, Place Order, Standing Orders (+create/edit/details modals, search bar), Delivery Settings (back button).
+- Place order excludes inactive products.
+- Delivery charges DC1/DC2/DC3 (settings keys delivery_charge, delivery_charge_dc2, delivery_charge_dc3); users.delivery_charge_option (default DC1); customer-form picker; checkout uses customer's option.
+- Fixed: customer-form never sent delivery_cycle; create_user didn't store delivery_cycle; discount edit dropped customer_id; checkout refetches charge when option changes.
+- Build 158 (EAS) status still unverified. No new build requested.
+- Open test findings (iteration_1 run-report): security (public setup/admin takeover, OTP returned in reset, unverified payment webhook, /api/debug/users-raw public, access-level not enforced, inactive users keep sessions), department report links now unreachable from dashboard, standing-order start date ignored, duplicate webhook orders, partial payment balance, discount is_active stale, no regeneration scheduler.

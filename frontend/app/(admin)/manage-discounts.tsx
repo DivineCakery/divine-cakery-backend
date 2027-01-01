@@ -172,7 +172,7 @@ export default function ManageDiscountsScreen() {
 
   const getUserName = (customerId: string) => {
     const user = users.find(u => u.id === customerId);
-    return user ? user.username : 'Loading...';
+    return user ? user.username : 'Unknown customer';
   };
 
   if (loading) {

@@ -279,6 +279,7 @@ class DiscountCreate(BaseModel):
 
 
 class DiscountUpdate(BaseModel):
+    customer_id: Optional[str] = None
     discount_type: Optional[DiscountType] = None
     discount_value: Optional[float] = None
     start_date: Optional[datetime] = None

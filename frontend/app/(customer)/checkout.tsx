@@ -95,8 +95,11 @@ export default function CheckoutScreen() {
   };
 
   useEffect(() => {
-    fetchWallet();
     fetchDeliveryCharge();
+  }, [(user as any)?.delivery_charge_option]);
+
+  useEffect(() => {
+    fetchWallet();
     fetchCustomerDiscount();
     fetchPayLaterStatus();
     fetchDeliveryDate();
