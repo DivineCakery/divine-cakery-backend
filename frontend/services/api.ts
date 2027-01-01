@@ -38,13 +38,24 @@ class ApiService {
       (response) => response,
       (error) => {
         if (error.response?.status === 401) {
-          // Token expired or invalid
+          // Token expired, invalid, or account deactivated
           AsyncStorage.removeItem('authToken');
           AsyncStorage.removeItem('user');
+          const hadToken = !!error.config?.headers?.Authorization;
+          const isLogin = (error.config?.url || '').includes('/auth/login');
+          if (hadToken && !isLogin && this.onUnauthorized) {
+            this.onUnauthorized(error.response?.data?.detail);
+          }
         }
         return Promise.reject(error);
       }
     );
+  }
+
+  private onUnauthorized?: (message?: string) => void;
+
+  setUnauthorizedHandler(handler: (message?: string) => void) {
+    this.onUnauthorized = handler;
   }
 
   // Debug method to get the base URL being used

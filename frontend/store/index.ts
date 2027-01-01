@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiService from '../services/api';
+import { router } from 'expo-router';
+import { showAlert } from '../utils/alerts';
 
 interface User {
   id: string;
@@ -125,6 +127,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 }));
+
+let handlingUnauthorized = false;
+apiService.setUnauthorizedHandler(async (message?: string) => {
+  if (handlingUnauthorized) return;
+  handlingUnauthorized = true;
+  try {
+    await useAuthStore.getState().logout();
+    router.replace('/(auth)/login' as any);
+    if (message && message !== 'Could not validate credentials') {
+      showAlert('Signed out', message);
+    }
+  } finally {
+    handlingUnauthorized = false;
+  }
+});
+
 
 
 interface CartItem {

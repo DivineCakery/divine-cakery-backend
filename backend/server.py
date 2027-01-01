@@ -334,6 +334,10 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
     user_dict = await db.users.find_one({"username": token_data.username})
     if user_dict is None:
         raise credentials_exception
+    if not user_dict.get("is_active", True):
+        raise HTTPException(status_code=401, detail="Your account has been deactivated. Please contact admin for assistance.", headers={"WWW-Authenticate": "Bearer"})
+    if user_dict.get("role") == UserRole.CUSTOMER and not user_dict.get("is_approved", True):
+        raise HTTPException(status_code=401, detail="Registration pending approval from admin.", headers={"WWW-Authenticate": "Bearer"})
     
     # If user is an order agent, fetch owner's wallet balance
     if user_dict.get("user_type") == "order_agent" and user_dict.get("linked_owner_id"):
@@ -376,13 +380,42 @@ async def get_current_user_optional(request: Request) -> User | None:
         return None
 
 
-async def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
+# Write endpoints that limited-access staff may use (orders, stock counts, standing orders, customer orders, payments, route shifts)
+LIMITED_WRITE_PATTERNS = [
+    re.compile(r"^/api/orders/[^/]+$"),
+    re.compile(r"^/api/admin/orders/(?!cleanup$)[^/]+$"),
+    re.compile(r"^/api/admin/standing-orders(/.*)?$"),
+    re.compile(r"^/api/admin/place-order$"),
+    re.compile(r"^/api/admin/record-payment$"),
+    re.compile(r"^/api/admin/reports/shift-customer-route$"),
+    re.compile(r"^/api/admin/stock/reset-all$"),
+]
+STOCK_ONLY_FIELDS = {"closing_stock", "previous_closing_stock"}
+ACCESS_DENIED = "Your access level does not allow this action"
+
+
+async def get_current_admin(request: Request, current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != UserRole.ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to perform this action"
         )
-    return current_user
+    level = str(getattr(current_user.admin_access_level, "value", current_user.admin_access_level) or "full").lower()
+    if level == "full" or request.method in ("GET", "HEAD", "OPTIONS"):
+        return current_user
+    if level == "limited":
+        path = request.url.path
+        if any(p.match(path) for p in LIMITED_WRITE_PATTERNS):
+            return current_user
+        # Stock counts are saved through the product update endpoint
+        if request.method == "PUT" and re.match(r"^/api/products/[^/]+$", path):
+            try:
+                body = await request.json()
+            except Exception:
+                body = None
+            if isinstance(body, dict) and body and set(body.keys()) <= STOCK_ONLY_FIELDS:
+                return current_user
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ACCESS_DENIED)
 
 
 # Authentication Routes
@@ -390,10 +423,11 @@ async def get_current_admin(current_user: User = Depends(get_current_user)) -> U
 async def register(user_data: UserCreate):
     # Check if user exists
     existing_user = await db.users.find_one({"username": user_data.username})
-    if existing_user:
+    existing_pending = await db.pending_registrations.find_one({"username": user_data.username})
+    if existing_user or existing_pending:
         raise HTTPException(status_code=400, detail="Username already registered")
     
-    # Create user
+    # Registration is stored as a request; the customer profile is created only on admin approval
     user_id = str(uuid.uuid4())
     hashed_password = get_password_hash(user_data.password)
     
@@ -414,15 +448,7 @@ async def register(user_data: UserCreate):
         "favorite_products": []
     }
     
-    await db.users.insert_one(user_dict)
-    
-    # Create wallet for user
-    wallet_dict = {
-        "user_id": user_id,
-        "balance": 0.0,
-        "updated_at": datetime.utcnow()
-    }
-    await db.wallets.insert_one(wallet_dict)
+    await db.pending_registrations.insert_one(dict(user_dict))
     
     # Send email notification to admin automatically
     admin_email = os.environ.get("ADMIN_EMAIL", "contact@divinecakery.in")
@@ -501,6 +527,12 @@ async def login(user_data: UserLogin):
     user_dict = await db.users.find_one({"username": re.compile(f"^{re.escape(user_data.username)}$", re.IGNORECASE)})
     
     if not user_dict:
+        pending = await db.pending_registrations.find_one({"username": re.compile(f"^{re.escape(user_data.username)}$", re.IGNORECASE)})
+        if pending and verify_password(user_data.password, pending["hashed_password"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Registration pending approval from admin. You will be notified within 1 day.",
+            )
         logger.warning(f"User not found: {user_data.username}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -2851,8 +2883,9 @@ async def unlink_order_agent(
 @api_router.get("/admin/pending-users", response_model=List[User])
 async def get_pending_users(current_user: User = Depends(get_current_admin)):
     """Get all users pending approval"""
-    users = await db.users.find({"is_approved": False}).to_list(1000)
-    return [User(**user) for user in users]
+    pending = await db.pending_registrations.find({}, {"_id": 0}).to_list(1000)
+    legacy = await db.users.find({"is_approved": False}, {"_id": 0}).to_list(1000)
+    return [User(**user) for user in pending + legacy]
 
 
 @api_router.put("/admin/users/{user_id}/approve")
@@ -2860,7 +2893,18 @@ async def approve_user(
     user_id: str,
     current_user: User = Depends(get_current_admin)
 ):
-    """Approve a pending user"""
+    """Approve a pending user - creates the customer profile from the registration request"""
+    pending = await db.pending_registrations.find_one({"id": user_id}, {"_id": 0})
+    if pending:
+        if await db.users.find_one({"username": pending["username"]}):
+            raise HTTPException(status_code=400, detail="Username already exists")
+        pending["is_approved"] = True
+        pending["approved_at"] = datetime.utcnow()
+        await db.users.insert_one(pending)
+        await db.wallets.insert_one({"user_id": user_id, "balance": 0.0, "updated_at": datetime.utcnow()})
+        await db.pending_registrations.delete_one({"id": user_id})
+        return {"message": "User approved successfully", "user_id": user_id, "phone": pending.get("phone")}
+    
     user = await db.users.find_one({"id": user_id})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -2879,7 +2923,12 @@ async def reject_user(
     current_user: User = Depends(get_current_admin)
 ):
     """Reject a pending user"""
-    user = await db.users.find_one({"id": user_id})
+    pending = await db.pending_registrations.find_one({"id": user_id})
+    if pending:
+        await db.pending_registrations.delete_one({"id": user_id})
+        return {"message": "User rejected successfully", "user_id": user_id, "phone": pending.get("phone")}
+    
+    user = await db.users.find_one({"id": user_id, "is_approved": False})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     

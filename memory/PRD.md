@@ -155,3 +155,9 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
 - /api/fix-user-fields, /api/migrate-user-types, /api/migrate-product-categories, /api/debug/system-info now require admin token.
 - /api/auth/request-password-reset returns a generic message only (no OTP, no WhatsApp link, no user-exists leak). App's forgot-password screen uses admin-assisted WhatsApp flow, unaffected.
 - Remaining open: unverified payment webhook/callback, access-level not enforced on backend, inactive users keep sessions.
+
+## 2027-01-01 — Staff access, deactivation lockout, approval-first sign-ups
+- get_current_admin enforces admin_access_level: full = all; limited = all GETs + writes only for orders, stock counts (PUT /products/{id} with closing_stock only), standing orders, place-order, record-payment, route shift, stock reset; reports = GET only.
+- get_current_user rejects inactive users and unapproved customers (401) → existing sessions end on next request; frontend 401 handler logs out and redirects to login with message.
+- Registrations go to db.pending_registrations; profile + wallet created only on approve; reject deletes request; login shows "pending approval".
+- Verified by /app/backend/tests/check_access.sh (all pass, test accounts cleaned up).
