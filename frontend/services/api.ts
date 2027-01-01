@@ -420,8 +420,8 @@ class ApiService {
     return response.data;
   }
 
-  async updateDeliveryCharge(deliveryCharge: number) {
-    const response = await this.api.put(`/admin/settings/delivery-charge?delivery_charge=${deliveryCharge}`);
+  async updateDeliveryCharge(deliveryCharge: number, option: string = 'DC1') {
+    const response = await this.api.put(`/admin/settings/delivery-charge?delivery_charge=${deliveryCharge}&option=${option}`);
     return response.data;
   }
 

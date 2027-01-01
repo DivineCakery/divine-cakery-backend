@@ -178,7 +178,8 @@ export default function CheckoutScreen() {
   const fetchDeliveryCharge = async () => {
     try {
       const data = await apiService.getDeliveryCharge();
-      setDeliveryCharge(data.delivery_charge || 0);
+      const option = (user as any)?.delivery_charge_option || 'DC1';
+      setDeliveryCharge(data.charges?.[option] ?? data.delivery_charge ?? 0);
     } catch (error) {
       console.error('Error fetching delivery charge:', error);
     }

@@ -77,7 +77,7 @@ export default function AdminPlaceOrder() {
       ]);
       const custList = (custsData || []).filter((u: any) => u.role === 'customer');
       setCustomers(custList);
-      setProducts(prodsData || []);
+      setProducts((prodsData || []).filter((p: Product) => p.is_available !== false));
     } catch (e) {
       console.error('Error loading data:', e);
     } finally { setLoading(false); }
@@ -198,10 +198,10 @@ export default function AdminPlaceOrder() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="header-back-btn">
+          <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
-        <Text style={styles.title}>Place Order / Record Payment</Text>
+        <Text style={styles.title}>Place Customer Orders</Text>
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -471,9 +471,9 @@ export default function AdminPlaceOrder() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8f5f0' },
-  header: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: 20, borderBottomWidth: 1, borderColor: '#e0d6cc' },
+  header: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: 50, backgroundColor: '#8B4513' },
   backBtn: { padding: 8, marginRight: 8 },
-  title: { fontSize: 18, fontWeight: 'bold', color: '#333' },
+  title: { fontSize: 20, fontWeight: 'bold', color: '#fff', flex: 1 },
   content: { flex: 1, padding: 16 },
   sectionLabel: { fontSize: 14, fontWeight: '700', color: '#555', marginBottom: 8 },
   customerSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 10, padding: 10, borderWidth: 1.5, borderColor: '#ddd' },

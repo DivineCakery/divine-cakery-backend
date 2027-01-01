@@ -22,7 +22,6 @@ export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
-  const [dailyReportsExpanded, setDailyReportsExpanded] = useState(false);
   const { logout, user } = useAuthStore();
 
   const accessLevel = user?.admin_access_level || 'full';
@@ -178,7 +177,7 @@ export default function DashboardScreen() {
             >
               <Ionicons name="bar-chart-outline" size={24} color="#8B4513" />
               <View style={styles.settingsButtonText}>
-                <Text style={styles.settingsButtonTitle}>Daily Items Report</Text>
+                <Text style={styles.settingsButtonTitle}>Reports</Text>
                 <Text style={styles.settingsButtonSubtitle}>View item-wise orders and revenue</Text>
               </View>
               <Ionicons name="chevron-forward" size={24} color="#999" />
@@ -229,8 +228,8 @@ export default function DashboardScreen() {
               >
                 <Ionicons name="cart-outline" size={24} color="#2E7D32" />
                 <View style={styles.settingsButtonText}>
-                  <Text style={styles.settingsButtonTitle}>Place Order / Payments</Text>
-                  <Text style={styles.settingsButtonSubtitle}>Place orders for customers and record payments</Text>
+                  <Text style={styles.settingsButtonTitle}>Place Customer Orders</Text>
+                  <Text style={styles.settingsButtonSubtitle}>Place orders on behalf of customers</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={24} color="#999" />
               </TouchableOpacity>
@@ -327,97 +326,6 @@ export default function DashboardScreen() {
             </TouchableOpacity>
           )}
 
-          {/* Daily Reports Section - Full Access Admin Only */}
-          {accessLevel.toLowerCase() === 'full' && (
-            <View style={styles.dailyReportsSection}>
-              <TouchableOpacity 
-                style={styles.dailyReportsHeader}
-                onPress={() => setDailyReportsExpanded(!dailyReportsExpanded)}
-              >
-                <Ionicons name="document-text-outline" size={22} color="#4CAF50" />
-                <Text style={styles.dailyReportsTitle}>Daily Reports</Text>
-                <Ionicons 
-                  name={dailyReportsExpanded ? "chevron-up" : "chevron-down"} 
-                  size={22} 
-                  color="#4CAF50" 
-                />
-              </TouchableOpacity>
-              
-              {dailyReportsExpanded && (
-                <View style={styles.dailyReportsContent}>
-                  {/* Top Room */}
-                  <TouchableOpacity
-                    style={styles.dailyReportItem}
-                    onPress={() => router.push('/(admin)/top-room-report' as any)}
-                  >
-                    <Ionicons name="clipboard-outline" size={20} color="#4CAF50" />
-                    <Text style={styles.dailyReportItemText}>Top Room</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#4CAF50" />
-                  </TouchableOpacity>
-
-                  {/* Dough Section */}
-                  <TouchableOpacity
-                    style={styles.dailyReportItem}
-                    onPress={() => router.push('/(admin)/dough-section-report' as any)}
-                  >
-                    <Ionicons name="clipboard-outline" size={20} color="#4CAF50" />
-                    <Text style={styles.dailyReportItemText}>Dough Section</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#4CAF50" />
-                  </TouchableOpacity>
-
-                  {/* Packing Section */}
-                  <TouchableOpacity
-                    style={styles.dailyReportItem}
-                    onPress={() => router.push('/(admin)/packing-section-report' as any)}
-                  >
-                    <Ionicons name="clipboard-outline" size={20} color="#4CAF50" />
-                    <Text style={styles.dailyReportItemText}>Packing Section</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#4CAF50" />
-                  </TouchableOpacity>
-
-                  {/* Angels/Prep Section */}
-                  <TouchableOpacity
-                    style={styles.dailyReportItem}
-                    onPress={() => router.push('/(admin)/angels-prep-report' as any)}
-                  >
-                    <Ionicons name="clipboard-outline" size={20} color="#4CAF50" />
-                    <Text style={styles.dailyReportItemText}>Angels/Prep Section</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#4CAF50" />
-                  </TouchableOpacity>
-
-                  {/* Cleaning/Facilities Team */}
-                  <TouchableOpacity
-                    style={styles.dailyReportItem}
-                    onPress={() => router.push('/(admin)/cleaning-facilities-report' as any)}
-                  >
-                    <Ionicons name="clipboard-outline" size={20} color="#4CAF50" />
-                    <Text style={styles.dailyReportItemText}>Cleaning/Facilities Team</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#4CAF50" />
-                  </TouchableOpacity>
-
-                  {/* Supervisor */}
-                  <TouchableOpacity
-                    style={styles.dailyReportItem}
-                    onPress={() => router.push('/(admin)/supervisor-report' as any)}
-                  >
-                    <Ionicons name="clipboard-outline" size={20} color="#4CAF50" />
-                    <Text style={styles.dailyReportItemText}>Supervisor</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#4CAF50" />
-                  </TouchableOpacity>
-
-                  {/* Sales Team */}
-                  <TouchableOpacity
-                    style={styles.dailyReportItem}
-                    onPress={() => router.push('/(admin)/sales-team-report' as any)}
-                  >
-                    <Ionicons name="clipboard-outline" size={20} color="#4CAF50" />
-                    <Text style={styles.dailyReportItemText}>Sales Team</Text>
-                    <Ionicons name="chevron-forward" size={18} color="#4CAF50" />
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
-          )}
         </View>
       </View>
     </ScrollView>

@@ -12,13 +12,17 @@ import {
 import { showAlert } from '../../utils/alerts';
 import { Ionicons } from '@expo/vector-icons';
 import apiService from '../../services/api';
+import { useRouter } from 'expo-router';
+
+const DC_OPTIONS = ['DC1', 'DC2', 'DC3'] as const;
 
 export default function DeliverySettingsScreen() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingMessages, setSavingMessages] = useState(false);
   const [savingVersion, setSavingVersion] = useState(false);
-  const [deliveryCharge, setDeliveryCharge] = useState('');
+  const [deliveryCharges, setDeliveryCharges] = useState<Record<string, string>>({ DC1: '', DC2: '', DC3: '' });
   const [paidOrderMessage, setPaidOrderMessage] = useState('');
   const [payLaterMessage, setPayLaterMessage] = useState('');
   
@@ -42,7 +46,12 @@ export default function DeliverySettingsScreen() {
         apiService.getOrderConfirmationMessages(),
         apiService.getAppVersionSettings()
       ]);
-      setDeliveryCharge(deliveryData.delivery_charge.toString());
+      const charges = deliveryData.charges || { DC1: deliveryData.delivery_charge || 0 };
+      setDeliveryCharges({
+        DC1: String(charges.DC1 ?? 0),
+        DC2: String(charges.DC2 ?? 0),
+        DC3: String(charges.DC3 ?? 0),
+      });
       setPaidOrderMessage(messagesData.paid_order_message || '');
       setPayLaterMessage(messagesData.pay_later_message || '');
       
@@ -63,17 +72,17 @@ export default function DeliverySettingsScreen() {
   };
 
   const handleSaveDeliveryCharge = async () => {
-    const charge = parseFloat(deliveryCharge);
-    
-    if (isNaN(charge) || charge < 0) {
-      showAlert('Error', 'Please enter a valid delivery charge (0 or more)');
+    const parsed = DC_OPTIONS.map((opt) => ({ opt, value: parseFloat(deliveryCharges[opt]) }));
+    const invalid = parsed.find((p) => isNaN(p.value) || p.value < 0);
+    if (invalid) {
+      showAlert('Error', `Please enter a valid ${invalid.opt} charge (0 or more)`);
       return;
     }
 
     setSaving(true);
     try {
-      await apiService.updateDeliveryCharge(charge);
-      showAlert('Success', 'Delivery charge updated successfully');
+      await Promise.all(parsed.map((p) => apiService.updateDeliveryCharge(p.value, p.opt)));
+      showAlert('Success', 'Delivery charges updated successfully');
     } catch (error: any) {
       console.error('Error updating delivery charge:', error);
       showAlert('Error', error.response?.data?.detail || 'Failed to update delivery charge');
@@ -156,6 +165,9 @@ export default function DeliverySettingsScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={{paddingBottom: 100}}>
       <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} data-testid="delivery-settings-back-btn">
+          <Ionicons name="arrow-back" size={24} color="#fff" />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Settings</Text>
       </View>
 
@@ -166,28 +178,31 @@ export default function DeliverySettingsScreen() {
             <Ionicons name="bicycle" size={50} color="#8B4513" />
           </View>
           
-          <Text style={styles.sectionTitle}>Delivery Charge</Text>
+          <Text style={styles.sectionTitle}>Delivery Charges</Text>
           <Text style={styles.sectionDescription}>
-            Set the delivery charge that will be added to customer orders when they choose delivery option.
+            Set up to three delivery charge options. Each customer is assigned DC1, DC2 or DC3 in their profile.
           </Text>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Delivery Charge (₹) *</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.currency}>₹</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="0.00"
-                value={deliveryCharge}
-                onChangeText={setDeliveryCharge}
-                keyboardType="decimal-pad"
-                editable={!saving}
-              />
+          {DC_OPTIONS.map((opt) => (
+            <View style={styles.inputContainer} key={opt}>
+              <Text style={styles.label}>{opt} Delivery Charge (₹) *</Text>
+              <View style={styles.inputWrapper}>
+                <Text style={styles.currency}>₹</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="0.00"
+                  value={deliveryCharges[opt]}
+                  onChangeText={(t) => setDeliveryCharges((prev) => ({ ...prev, [opt]: t }))}
+                  keyboardType="decimal-pad"
+                  editable={!saving}
+                  testID={`delivery-charge-${opt.toLowerCase()}-input`}
+                />
+              </View>
             </View>
-            <Text style={styles.hint}>
-              Enter 0 for free delivery. This charge will only apply when customers select "Delivery" option.
-            </Text>
-          </View>
+          ))}
+          <Text style={styles.hint}>
+            Enter 0 for free delivery. Charges apply only when customers select "Delivery" option.
+          </Text>
 
           <TouchableOpacity
             style={[styles.saveButton, saving && styles.saveButtonDisabled]}
@@ -438,8 +453,11 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: '#8B4513',
     padding: 20,
-    paddingTop: 40,
+    paddingTop: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
+  backBtn: { padding: 4, marginRight: 12 },
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',

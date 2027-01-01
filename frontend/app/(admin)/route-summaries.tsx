@@ -297,8 +297,8 @@ export default function RouteSummaries() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="header-back-btn">
+          <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.title}>Route Summaries</Text>
         {shortages.length > 0 && (
@@ -568,9 +568,9 @@ const ms = StyleSheet.create({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8f5f0', padding: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#8B4513', marginHorizontal: -16, marginTop: -16, paddingHorizontal: 12, paddingTop: 50, paddingBottom: 14, marginBottom: 16 },
   backBtn: { padding: 8, marginRight: 8 },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#333', flex: 1 },
+  title: { fontSize: 20, fontWeight: 'bold', color: '#fff', flex: 1 },
   shortageIndicator: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#e65100', borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5, gap: 4 },
   shortageIndicatorText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
   dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },

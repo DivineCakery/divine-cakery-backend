@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, EmailStr
-from typing import Optional, List
+from typing import Optional, List, Literal
 from datetime import datetime
 from enum import Enum
 
@@ -84,6 +84,7 @@ class UserBase(BaseModel):
     is_superadmin: bool = False  # Superadmin can create other admin users
     route_code: Optional[str] = None  # Delivery route code for customers
     delivery_cycle: Optional[str] = None  # '24hr', '48hr', 'standing_orders', 'admin_created'
+    delivery_charge_option: Optional[Literal["DC1", "DC2", "DC3"]] = "DC1"
 
 
 class UserCreate(BaseModel):
@@ -102,6 +103,7 @@ class UserCreate(BaseModel):
     role: Optional[UserRole] = UserRole.CUSTOMER  # Allow specifying role when creating
     route_code: Optional[str] = None
     delivery_cycle: Optional[str] = None
+    delivery_charge_option: Optional[Literal["DC1", "DC2", "DC3"]] = "DC1"
 
 
 class UserUpdate(BaseModel):
@@ -121,6 +123,7 @@ class UserUpdate(BaseModel):
     new_password: Optional[str] = None  # For password change
     route_code: Optional[str] = None
     delivery_cycle: Optional[str] = None
+    delivery_charge_option: Optional[Literal["DC1", "DC2", "DC3"]] = None
 
 
 class UserLogin(BaseModel):

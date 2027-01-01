@@ -101,8 +101,8 @@ export default function ManageRouteCodes() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="header-back-btn">
+          <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.title}>Manage Route Codes</Text>
       </View>
@@ -133,9 +133,9 @@ export default function ManageRouteCodes() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8f5f0', padding: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
+  header: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#8B4513', marginHorizontal: -16, marginTop: -16, paddingHorizontal: 12, paddingTop: 50, paddingBottom: 14, marginBottom: 20 },
   backBtn: { padding: 8, marginRight: 8 },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#333' },
+  title: { fontSize: 20, fontWeight: 'bold', color: '#fff', flex: 1 },
   addRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10, fontSize: 14, backgroundColor: '#fff' },
   addBtn: { backgroundColor: '#8B4513', borderRadius: 8, padding: 10, marginLeft: 8 },

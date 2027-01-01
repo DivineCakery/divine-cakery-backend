@@ -42,6 +42,7 @@ export default function CustomerFormScreen() {
     linked_owner_id: '',
     route_code: '',
     delivery_cycle: '24hr',
+    delivery_charge_option: 'DC1',
   });
 
   useEffect(() => {
@@ -95,6 +96,7 @@ export default function CustomerFormScreen() {
           linked_owner_id: user.linked_owner_id || '',
           route_code: user.route_code || '',
           delivery_cycle: user.delivery_cycle || '24hr',
+          delivery_charge_option: user.delivery_charge_option || 'DC1',
         });
       }
     } catch (error) {
@@ -147,6 +149,8 @@ export default function CustomerFormScreen() {
         customerData.user_type = formData.user_type;
         customerData.linked_owner_id = formData.user_type === 'order_agent' ? formData.linked_owner_id : null;
         customerData.route_code = formData.route_code || undefined;
+        customerData.delivery_cycle = formData.delivery_cycle;
+        customerData.delivery_charge_option = formData.delivery_charge_option;
       }
 
       if (isEdit) {
@@ -446,6 +450,21 @@ export default function CustomerFormScreen() {
               <Text style={styles.hint}>
                 {formData.delivery_charge_waived ? 'Delivery charges waived for this customer' : 'Customer will be charged for delivery'}
               </Text>
+
+              <Text style={styles.label}>Delivery Charge Option</Text>
+              <View style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 8, overflow: 'hidden', marginBottom: 16, backgroundColor: '#fff' }}>
+                <Picker
+                  testID="delivery-charge-option-picker"
+                  selectedValue={formData.delivery_charge_option}
+                  onValueChange={(value: string) => setFormData({ ...formData, delivery_charge_option: value })}
+                  enabled={!loading && !formData.delivery_charge_waived}
+                  style={{ height: 50, color: '#333' }}
+                >
+                  <Picker.Item label="DC1" value="DC1" />
+                  <Picker.Item label="DC2" value="DC2" />
+                  <Picker.Item label="DC3" value="DC3" />
+                </Picker>
+              </View>
 
               {/* User Type Selection */}
               <Text style={styles.sectionTitle}>Account Type</Text>

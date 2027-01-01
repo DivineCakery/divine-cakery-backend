@@ -13,6 +13,8 @@ import { showAlert } from '../../utils/alerts';
 import { Ionicons } from '@expo/vector-icons';
 import apiService from '../../services/api';
 import { useAuthStore } from '../../store';
+import { useRouter } from 'expo-router';
+import { DateField } from '../../components/DateField';
 
 export default function ManageDiscountsScreen() {
   const [discounts, setDiscounts] = useState<any[]>([]);
@@ -29,6 +31,9 @@ export default function ManageDiscountsScreen() {
     end_date: '',
   });
   const { user } = useAuthStore();
+  const router = useRouter();
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState('');
 
   useEffect(() => {
     const loadData = async () => {
@@ -181,7 +186,10 @@ export default function ManageDiscountsScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Manage Discounts</Text>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="discounts-back-btn">
+          <Ionicons name="arrow-back" size={24} color="#fff" />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { flex: 1 }]}>Manage Discounts</Text>
         <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
           <Ionicons name="add-circle" size={28} color="#fff" />
         </TouchableOpacity>
@@ -251,40 +259,53 @@ export default function ManageDiscountsScreen() {
       >
         <View style={styles.fullScreenModal}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{editingDiscount ? 'Edit' : 'Add'} Discount</Text>
-            <TouchableOpacity onPress={() => setModalVisible(false)}>
-              <Ionicons name="close" size={28} color="#333" />
+            <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.backBtn} testID="discount-modal-back-btn">
+              <Ionicons name="arrow-back" size={24} color="#fff" />
             </TouchableOpacity>
+            <Text style={[styles.modalTitle, { flex: 1 }]}>{editingDiscount ? 'Edit' : 'Add'} Discount</Text>
           </View>
 
           <ScrollView style={styles.modalForm} contentContainerStyle={{paddingBottom: 40}}>
             <Text style={styles.label}>Customer *</Text>
-            <ScrollView 
-              horizontal 
-              style={styles.customerScroll}
-              contentContainerStyle={{paddingVertical: 10}}
+            <TouchableOpacity
+              style={styles.dropdownField}
+              onPress={() => setCustomerDropdownOpen(!customerDropdownOpen)}
+              testID="discount-customer-dropdown"
             >
-              {users.map((u) => (
-                <TouchableOpacity
-                  key={u.id}
-                  style={[
-                    styles.customerChip,
-                    formData.customer_id === u.id && styles.customerChipActive,
-                  ]}
-                  onPress={() => {
-                    console.log('Customer selected:', u.username);
-                    setFormData({ ...formData, customer_id: u.id });
-                  }}
-                >
-                  <Text style={[
-                    styles.customerChipText,
-                    formData.customer_id === u.id && styles.customerChipTextActive,
-                  ]}>
-                    {u.username}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+              <Text style={[styles.dropdownText, !formData.customer_id && { color: '#999' }]}>
+                {formData.customer_id ? getUserName(formData.customer_id) : 'Select customer'}
+              </Text>
+              <Ionicons name={customerDropdownOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#8B4513" />
+            </TouchableOpacity>
+            {customerDropdownOpen && (
+              <View style={styles.dropdownList}>
+                <TextInput
+                  style={styles.dropdownSearch}
+                  placeholder="Search customer..."
+                  value={customerSearch}
+                  onChangeText={setCustomerSearch}
+                  testID="discount-customer-search"
+                />
+                <ScrollView style={{ maxHeight: 250 }} nestedScrollEnabled>
+                  {users
+                    .filter((u) => `${u.username} ${u.business_name || ''}`.toLowerCase().includes(customerSearch.toLowerCase()))
+                    .map((u) => (
+                      <TouchableOpacity
+                        key={u.id}
+                        style={[styles.dropdownItem, formData.customer_id === u.id && styles.dropdownItemActive]}
+                        onPress={() => {
+                          setFormData({ ...formData, customer_id: u.id });
+                          setCustomerDropdownOpen(false);
+                          setCustomerSearch('');
+                        }}
+                        testID={`discount-customer-option-${u.id}`}
+                      >
+                        <Text style={[styles.dropdownItemText, formData.customer_id === u.id && { color: '#fff' }]}>{u.username}</Text>
+                      </TouchableOpacity>
+                    ))}
+                </ScrollView>
+              </View>
+            )}
 
             <Text style={styles.label}>Discount Type *</Text>
             <View style={styles.typeContainer}>
@@ -339,20 +360,18 @@ export default function ManageDiscountsScreen() {
               keyboardType="numeric"
             />
 
-            <Text style={styles.label}>Start Date * (YYYY-MM-DD)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="YYYY-MM-DD"
+            <Text style={styles.label}>Start Date *</Text>
+            <DateField
               value={formData.start_date}
-              onChangeText={(text) => setFormData({ ...formData, start_date: text })}
+              onChange={(v) => setFormData((f) => ({ ...f, start_date: v }))}
+              testID="discount-start-date"
             />
 
-            <Text style={styles.label}>End Date * (YYYY-MM-DD)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="YYYY-MM-DD"
+            <Text style={styles.label}>End Date *</Text>
+            <DateField
               value={formData.end_date}
-              onChangeText={(text) => setFormData({ ...formData, end_date: text })}
+              onChange={(v) => setFormData((f) => ({ ...f, end_date: v }))}
+              testID="discount-end-date"
             />
 
             <TouchableOpacity 
@@ -386,8 +405,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
+    paddingTop: 50,
     backgroundColor: '#8B4513',
   },
+  backBtn: { padding: 4, marginRight: 12 },
+  dropdownField: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#f5f5f5', borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, marginBottom: 10 },
+  dropdownText: { fontSize: 16, color: '#333', flex: 1 },
+  dropdownList: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ddd', borderRadius: 8, marginBottom: 15, padding: 8 },
+  dropdownSearch: { backgroundColor: '#f5f5f5', borderRadius: 6, padding: 10, fontSize: 15, marginBottom: 6 },
+  dropdownItem: { paddingVertical: 10, paddingHorizontal: 8, borderRadius: 6 },
+  dropdownItemActive: { backgroundColor: '#8B4513' },
+  dropdownItemText: { fontSize: 15, color: '#333' },
   headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#fff' },
   addButton: { padding: 5 },
   content: { flex: 1, padding: 15 },
@@ -462,6 +490,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
+    paddingTop: 50,
     backgroundColor: '#8B4513',
   },
   modalTitle: { fontSize: 22, fontWeight: 'bold', color: '#fff' },

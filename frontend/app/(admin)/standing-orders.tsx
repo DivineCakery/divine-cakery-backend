@@ -34,6 +34,7 @@ export default function StandingOrdersScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all'); // all, active, cancelled
+  const [listSearch, setListSearch] = useState('');
 
   // Create modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -658,11 +659,11 @@ export default function StandingOrdersScreen() {
       <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color="#8B4513" />
+            <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Standing Orders</Text>
           <TouchableOpacity onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={24} color="#8B4513" />
+            <Ionicons name="log-out-outline" size={24} color="#fff" />
           </TouchableOpacity>
         </View>
         <View style={styles.loadingContainer}>
@@ -676,12 +677,12 @@ export default function StandingOrdersScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#8B4513" />
+        <TouchableOpacity onPress={() => router.back()} testID="standing-orders-back-btn">
+          <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Standing Orders</Text>
         <TouchableOpacity onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={24} color="#8B4513" />
+          <Ionicons name="log-out-outline" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
 
@@ -738,9 +739,30 @@ export default function StandingOrdersScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.searchBar}>
+        <Ionicons name="search" size={18} color="#999" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search customer or product..."
+          value={listSearch}
+          onChangeText={setListSearch}
+          testID="standing-orders-search-input"
+        />
+        {listSearch.length > 0 && (
+          <TouchableOpacity onPress={() => setListSearch('')} testID="standing-orders-search-clear">
+            <Ionicons name="close-circle" size={18} color="#999" />
+          </TouchableOpacity>
+        )}
+      </View>
+
       {/* Standing Orders List */}
       <FlatList
-        data={standingOrders}
+        data={standingOrders.filter((o: any) => {
+          const q = listSearch.trim().toLowerCase();
+          if (!q) return true;
+          return (o.customer_name || '').toLowerCase().includes(q) ||
+            (o.items || []).some((it: any) => (it.product_name || '').toLowerCase().includes(q));
+        })}
         renderItem={renderStandingOrder}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
@@ -762,10 +784,10 @@ export default function StandingOrdersScreen() {
       {/* Create Modal */}
       <Modal visible={showCreateModal} animationType="slide" transparent={false}>
         <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Create Standing Order</Text>
+          <View style={styles.modalHeaderFull}>
+            <Text style={styles.modalTitleFull}>Create Standing Order</Text>
             <TouchableOpacity onPress={() => setShowCreateModal(false)}>
-              <Ionicons name="close" size={28} color="#8B4513" />
+              <Ionicons name="close" size={28} color="#fff" />
             </TouchableOpacity>
           </View>
 
@@ -1190,10 +1212,10 @@ export default function StandingOrdersScreen() {
       {/* Details Modal */}
       <Modal visible={showDetailsModal} animationType="slide" transparent={false}>
         <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Standing Order Details</Text>
+          <View style={styles.modalHeaderFull}>
+            <Text style={styles.modalTitleFull}>Standing Order Details</Text>
             <TouchableOpacity onPress={() => setShowDetailsModal(false)}>
-              <Ionicons name="close" size={28} color="#8B4513" />
+              <Ionicons name="close" size={28} color="#fff" />
             </TouchableOpacity>
           </View>
 
@@ -1274,10 +1296,10 @@ export default function StandingOrdersScreen() {
       {/* Edit Modal */}
       <Modal visible={showEditModal} animationType="slide" transparent={false}>
         <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Edit Standing Order</Text>
+          <View style={styles.modalHeaderFull}>
+            <Text style={styles.modalTitleFull}>Edit Standing Order</Text>
             <TouchableOpacity onPress={() => setShowEditModal(false)}>
-              <Ionicons name="close" size={28} color="#8B4513" />
+              <Ionicons name="close" size={28} color="#fff" />
             </TouchableOpacity>
           </View>
 
@@ -1668,14 +1690,44 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
+    paddingTop: 50,
+    backgroundColor: '#8B4513',
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#8B4513',
+    color: '#fff',
+  },
+  modalHeaderFull: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    paddingTop: 50,
+    backgroundColor: '#8B4513',
+  },
+  modalTitleFull: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+    flex: 1,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    marginHorizontal: 8,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    fontSize: 15,
   },
   loadingContainer: {
     flex: 1,

@@ -2653,6 +2653,9 @@ async def create_user_by_admin(
     # Add route_code for customer users
     if hasattr(user_data, 'route_code') and user_data.route_code:
         user_dict["route_code"] = user_data.route_code
+    if user_data.delivery_cycle:
+        user_dict["delivery_cycle"] = user_data.delivery_cycle
+    user_dict["delivery_charge_option"] = user_data.delivery_charge_option or "DC1"
     
     await db.users.insert_one(user_dict)
     
@@ -2731,6 +2734,9 @@ async def update_user_by_admin(
     
     if user_data.delivery_cycle is not None:
         update_data["delivery_cycle"] = user_data.delivery_cycle
+    
+    if user_data.delivery_charge_option is not None:
+        update_data["delivery_charge_option"] = user_data.delivery_charge_option
     
     # Only superadmin can change roles
     if user_data.role is not None:
@@ -2811,7 +2817,8 @@ async def create_order_agent(
         "user_type": "order_agent",
         "linked_owner_id": owner_id,
         "onsite_pickup_only": owner.get("onsite_pickup_only", False),
-        "delivery_charge_waived": owner.get("delivery_charge_waived", False)
+        "delivery_charge_waived": owner.get("delivery_charge_waived", False),
+        "delivery_charge_option": owner.get("delivery_charge_option", "DC1")
     }
     
     await db.users.insert_one(agent_dict)
@@ -4443,39 +4450,46 @@ async def get_preparation_list_report(
     }
 
 
-# Delivery Charge Settings Endpoints
+# Delivery Charge Settings Endpoints (DC1 uses the legacy "delivery_charge" key)
+DC_SETTING_KEYS = {"DC1": "delivery_charge", "DC2": "delivery_charge_dc2", "DC3": "delivery_charge_dc3"}
+
+
+async def get_all_delivery_charges() -> dict:
+    docs = await db.settings.find({"key": {"$in": list(DC_SETTING_KEYS.values())}}, {"_id": 0}).to_list(10)
+    values = {d["key"]: d.get("value", 0.0) for d in docs}
+    charges = {opt: float(values.get(key, 0.0)) for opt, key in DC_SETTING_KEYS.items()}
+    return {"delivery_charge": charges["DC1"], "charges": charges}
+
+
 @api_router.get("/settings/delivery-charge")
 async def get_delivery_charge_public():
-    """Get current delivery charge (public endpoint for customers)"""
-    settings = await db.settings.find_one({"key": "delivery_charge"})
-    if not settings:
-        return {"delivery_charge": 0.0}
-    return {"delivery_charge": settings.get("value", 0.0)}
+    """Get delivery charges for all options (public endpoint for customers)"""
+    return await get_all_delivery_charges()
 
 
 @api_router.get("/admin/settings/delivery-charge")
 async def get_delivery_charge(current_user: User = Depends(get_current_admin)):
-    """Get current delivery charge (admin endpoint)"""
-    settings = await db.settings.find_one({"key": "delivery_charge"})
-    if not settings:
-        # Create default setting
-        await db.settings.insert_one({"key": "delivery_charge", "value": 0.0})
-        return {"delivery_charge": 0.0}
-    return {"delivery_charge": settings.get("value", 0.0)}
+    """Get delivery charges for all options (admin endpoint)"""
+    return await get_all_delivery_charges()
 
 
 @api_router.put("/admin/settings/delivery-charge")
 async def update_delivery_charge(
     delivery_charge: float,
+    option: str = "DC1",
     current_user: User = Depends(get_current_admin)
 ):
-    """Update delivery charge"""
+    """Update delivery charge for one option (DC1/DC2/DC3)"""
+    if option not in DC_SETTING_KEYS:
+        raise HTTPException(status_code=400, detail="Invalid delivery charge option")
+    if delivery_charge < 0:
+        raise HTTPException(status_code=400, detail="Delivery charge cannot be negative")
     await db.settings.update_one(
-        {"key": "delivery_charge"},
+        {"key": DC_SETTING_KEYS[option]},
         {"$set": {"value": delivery_charge}},
         upsert=True
     )
-    return {"message": "Delivery charge updated", "delivery_charge": delivery_charge}
+    return {"message": f"{option} delivery charge updated", "option": option, "delivery_charge": delivery_charge}
 
 
 # Order Confirmation Messages Settings
