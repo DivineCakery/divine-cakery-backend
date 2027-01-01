@@ -161,3 +161,6 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
 - get_current_user rejects inactive users and unapproved customers (401) → existing sessions end on next request; frontend 401 handler logs out and redirects to login with message.
 - Registrations go to db.pending_registrations; profile + wallet created only on approve; reject deletes request; login shows "pending approval".
 - Verified by /app/backend/tests/check_access.sh (all pass, test accounts cleaned up).
+
+## 2027-01-01 — Manage Products filters
+- Category filter is now a dropdown (with counts) plus a Status dropdown (All/Active/Inactive).

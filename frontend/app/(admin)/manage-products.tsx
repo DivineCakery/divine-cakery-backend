@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import apiService from '../../services/api';
 import { useAuthStore } from '../../store';
+import { Picker } from '@react-native-picker/picker';
 
 export default function ManageProductsScreen() {
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function ManageProductsScreen() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,7 +74,10 @@ export default function ManageProductsScreen() {
     const searchMatch = !searchQuery || 
       product.name.toLowerCase().includes(searchQuery.toLowerCase());
     
-    return categoryMatch && searchMatch;
+    const statusMatch = statusFilter === 'all' ||
+      (statusFilter === 'active' ? product.is_available !== false : product.is_available === false);
+    
+    return categoryMatch && searchMatch && statusMatch;
   });
 
   const onRefresh = () => {
@@ -201,37 +206,42 @@ export default function ManageProductsScreen() {
 
       {/* Category Filter */}
       <View style={styles.filterContainer}>
-        <Text style={styles.filterLabel}>Filter by Category:</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
-          <TouchableOpacity
-            style={[styles.categoryChip, selectedCategory === 'All' && styles.categoryChipActive]}
-            onPress={() => setSelectedCategory('All')}
-          >
-            <Text style={[styles.categoryChipText, selectedCategory === 'All' && styles.categoryChipTextActive]}>
-              All ({products.length})
-            </Text>
-          </TouchableOpacity>
-          {categories.map((category: any) => {
-            // Count products that include this category in their categories array
-            const count = products.filter((p: any) => {
-              if (p.categories && Array.isArray(p.categories)) {
-                return p.categories.includes(category.name);
-              }
-              return p.category === category.name;
-            }).length;
-            return (
-              <TouchableOpacity
-                key={category.id}
-                style={[styles.categoryChip, selectedCategory === category.name && styles.categoryChipActive]}
-                onPress={() => setSelectedCategory(category.name)}
+        <View style={styles.filterRow}>
+          <View style={{ flex: 3 }}>
+            <Text style={styles.filterLabel}>Category</Text>
+            <View style={styles.pickerBox}>
+              <Picker
+                testID="products-category-filter"
+                selectedValue={selectedCategory}
+                onValueChange={(v: string) => setSelectedCategory(v)}
+                style={styles.picker}
               >
-                <Text style={[styles.categoryChipText, selectedCategory === category.name && styles.categoryChipTextActive]}>
-                  {category.name} ({count})
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+                <Picker.Item label={`All (${products.length})`} value="All" />
+                {categories.map((category: any) => {
+                  const count = products.filter((p: any) =>
+                    Array.isArray(p.categories) ? p.categories.includes(category.name) : p.category === category.name
+                  ).length;
+                  return <Picker.Item key={category.id} label={`${category.name} (${count})`} value={category.name} />;
+                })}
+              </Picker>
+            </View>
+          </View>
+          <View style={{ flex: 2 }}>
+            <Text style={styles.filterLabel}>Status</Text>
+            <View style={styles.pickerBox}>
+              <Picker
+                testID="products-status-filter"
+                selectedValue={statusFilter}
+                onValueChange={(v: string) => setStatusFilter(v)}
+                style={styles.picker}
+              >
+                <Picker.Item label="All" value="all" />
+                <Picker.Item label={`Active (${products.filter((p: any) => p.is_available !== false).length})`} value="active" />
+                <Picker.Item label={`Inactive (${products.filter((p: any) => p.is_available === false).length})`} value="inactive" />
+              </Picker>
+            </View>
+          </View>
+        </View>
       </View>
 
       {/* Action Buttons - Show when product is selected */}
@@ -352,7 +362,10 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   filterContainer: { backgroundColor: '#fff', padding: 15, marginHorizontal: 15, marginTop: 5, borderRadius: 10, elevation: 1 },
-  filterLabel: { fontSize: 16, fontWeight: 'bold', color: '#333', marginBottom: 10 },
+  filterLabel: { fontSize: 14, fontWeight: 'bold', color: '#333', marginBottom: 6 },
+  filterRow: { flexDirection: 'row', gap: 10 },
+  pickerBox: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, overflow: 'hidden', backgroundColor: '#fff' },
+  picker: { height: 50, color: '#333' },
   categoryScroll: { flexDirection: 'row' },
   categoryChip: { backgroundColor: '#f0f0f0', paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20, marginRight: 10, borderWidth: 1, borderColor: '#ddd' },
   categoryChipActive: { backgroundColor: '#8B4513', borderColor: '#8B4513' },
