@@ -149,3 +149,9 @@ Logistics and ordering dashboard for Divine Cakery bakery. React Native Expo fro
 - Fixed: customer-form never sent delivery_cycle; create_user didn't store delivery_cycle; discount edit dropped customer_id; checkout refetches charge when option changes.
 - Build 158 (EAS) status still unverified. No new build requested.
 - Open test findings (iteration_1 run-report): security (public setup/admin takeover, OTP returned in reset, unverified payment webhook, /api/debug/users-raw public, access-level not enforced, inactive users keep sessions), department report links now unreachable from dashboard, standing-order start date ignored, duplicate webhook orders, partial payment balance, discount is_active stale, no regeneration scheduler.
+
+## 2027-01-01 — Security fixes
+- Removed public /api/setup-admin and /api/debug/users-raw.
+- /api/fix-user-fields, /api/migrate-user-types, /api/migrate-product-categories, /api/debug/system-info now require admin token.
+- /api/auth/request-password-reset returns a generic message only (no OTP, no WhatsApp link, no user-exists leak). App's forgot-password screen uses admin-assisted WhatsApp flow, unaffected.
+- Remaining open: unverified payment webhook/callback, access-level not enforced on backend, inactive users keep sessions.

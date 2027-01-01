@@ -569,9 +569,9 @@ async def request_password_reset(request: PasswordResetRequest):
             ]
         })
         
-        if not user:
-            # Don't reveal if user exists (security best practice)
-            raise HTTPException(status_code=404, detail="User not found")
+        generic_response = {"message": "If the account exists, a reset request has been recorded. Please contact Divine Cakery support to complete the reset."}
+        if not user or not user.get("phone"):
+            return generic_response
         
         # Generate 6-digit OTP
         import random
@@ -590,35 +590,9 @@ async def request_password_reset(request: PasswordResetRequest):
         
         await db.password_reset_otps.insert_one(otp_dict)
         
-        # Format WhatsApp message
-        message = f"""Divine Cakery - Password Reset
-Your OTP: {otp}
-Valid for 10 minutes.
-Do not share this code."""
-        
-        # Get user's phone number
-        phone = user.get("phone", "")
-        if phone:
-            # Normalize phone number (remove spaces, dashes, etc.)
-            phone_clean = re.sub(r'[^\d+]', '', phone)
-            if not phone_clean.startswith('+'):
-                phone_clean = '+91' + phone_clean  # Assume India if no country code
-        else:
-            raise HTTPException(status_code=400, detail="User has no phone number registered")
-        
-        # Create WhatsApp link
-        whatsapp_url = f"https://wa.me/{phone_clean}?text={message}"
-        
         logger.info(f"Password reset OTP generated for user: {user['username']}, OTP ID: {otp_id}")
         
-        return {
-            "message": "OTP generated successfully",
-            "whatsapp_url": whatsapp_url,
-            "phone": phone,
-            "otp_id": otp_id,
-            "otp": otp,  # Include OTP for admin-assisted flow
-            "username": user.get('username', '')
-        }
+        return generic_response
         
     except HTTPException:
         raise
@@ -1073,7 +1047,7 @@ async def get_products(
 
 
 @api_router.get("/debug/system-info")
-async def get_system_info():
+async def get_system_info(current_user: User = Depends(get_current_admin)):
     """Debug endpoint to check system configuration"""
     import platform
     import sys
@@ -4737,23 +4711,8 @@ async def version_check():
     }
 
 
-# TEMPORARY: Setup endpoint to create first admin (remove after setup)
-@api_router.get("/debug/users-raw")
-async def debug_users_raw():
-    """Debug endpoint to see raw user data - NO AUTH to avoid dependency issues"""
-    try:
-        users = await db.users.find().to_list(1000)  # Get ALL users
-        # Convert ObjectId to string for JSON serialization
-        for user in users:
-            if "_id" in user:
-                user["_id"] = str(user["_id"])
-        return {"count": len(users), "users": users}
-    except Exception as e:
-        return {"error": str(e), "type": str(type(e))}
-
-
 @api_router.post("/migrate-product-categories")
-async def migrate_product_categories():
+async def migrate_product_categories(current_user: User = Depends(get_current_admin)):
     """
     Migration endpoint to ensure all products have categories array.
     Converts single category field to categories array.
@@ -4790,7 +4749,7 @@ async def migrate_product_categories():
 
 
 @api_router.post("/migrate-user-types")
-async def migrate_user_types():
+async def migrate_user_types(current_user: User = Depends(get_current_admin)):
     """
     Migration endpoint to set user_type for existing users.
     All existing users without user_type become 'owner'
@@ -4825,7 +4784,7 @@ async def migrate_user_types():
 
 
 @api_router.post("/fix-user-fields")
-async def fix_user_fields():
+async def fix_user_fields(current_user: User = Depends(get_current_admin)):
     """
     Comprehensive migration to fix all missing/invalid required fields in users.
     Adds: id, is_approved, favorite_products, created_at, is_active
@@ -4887,122 +4846,6 @@ async def fix_user_fields():
         "message": f"Fixed {fixed_count} users with missing/invalid fields",
         "fixed": fixed_count,
         "details": details[:15]  # Show first 15 for brevity
-    }
-
-
-@api_router.post("/setup-admin")
-async def setup_admin():
-    """
-    Temporary endpoint to create/update test users for Play Store reviewers.
-    Creates both admin and testcustomer accounts.
-    Should be removed after Play Store approval.
-    """
-    users_collection = db.users
-    results = []
-    
-    # Setup admin user
-    existing_admin = await users_collection.find_one({"username": "admin"})
-    
-    if existing_admin:
-        # Update existing admin
-        result = await users_collection.update_one(
-            {"username": "admin"},
-            {"$set": {
-                "role": "admin",
-                "is_approved": True,
-                "is_active": True,
-                "admin_access_level": "superadmin",
-                "hashed_password": pwd_context.hash("Admin@123")
-            }}
-        )
-        results.append({
-            "username": "admin",
-            "password": "Admin@123",
-            "action": "updated",
-            "modified": result.modified_count
-        })
-    else:
-        # Create new admin user
-        admin_id = str(uuid.uuid4())
-        admin_user = {
-            "id": admin_id,
-            "username": "admin",
-            "email": "admin@divinecakery.in",
-            "hashed_password": pwd_context.hash("Admin@123"),
-            "phone": "9544183334",
-            "role": "admin",
-            "business_name": "Divine Cakery",
-            "address": "Thiruvananthapuram",
-            "wallet_balance": 0.0,
-            "is_active": True,
-            "is_approved": True,
-            "can_topup_wallet": True,
-            "onsite_pickup_only": False,
-            "delivery_charge_waived": False,
-            "admin_access_level": "superadmin",
-            "favorite_products": [],
-            "created_at": datetime.utcnow()
-        }
-        result = await users_collection.insert_one(admin_user)
-        results.append({
-            "username": "admin",
-            "password": "Admin@123",
-            "action": "created",
-            "id": admin_id
-        })
-    
-    # Setup testcustomer user
-    existing_customer = await users_collection.find_one({"username": "testcustomer"})
-    
-    if existing_customer:
-        # Update existing customer
-        result = await users_collection.update_one(
-            {"username": "testcustomer"},
-            {"$set": {
-                "role": "customer",
-                "is_approved": True,
-                "is_active": True,
-                "hashed_password": pwd_context.hash("Test@123")
-            }}
-        )
-        results.append({
-            "username": "testcustomer",
-            "password": "Test@123",
-            "action": "updated",
-            "modified": result.modified_count
-        })
-    else:
-        # Create new testcustomer user
-        customer_id = str(uuid.uuid4())
-        customer_user = {
-            "id": customer_id,
-            "username": "testcustomer",
-            "email": "testcustomer@divinecakery.in",
-            "hashed_password": pwd_context.hash("Test@123"),
-            "phone": "9999888877",
-            "role": "customer",
-            "business_name": "Test Customer Business",
-            "address": "Test Address, Test City",
-            "wallet_balance": 0.0,
-            "is_active": True,
-            "is_approved": True,
-            "can_topup_wallet": False,
-            "onsite_pickup_only": False,
-            "delivery_charge_waived": False,
-            "favorite_products": [],
-            "created_at": datetime.utcnow()
-        }
-        result = await users_collection.insert_one(customer_user)
-        results.append({
-            "username": "testcustomer",
-            "password": "Test@123",
-            "action": "created",
-            "id": customer_id
-        })
-    
-    return {
-        "message": "Test users setup completed successfully",
-        "users": results
     }
 
 
